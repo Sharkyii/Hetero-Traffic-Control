@@ -62,6 +62,16 @@ def run_tests(args):
     subprocess.run(cmd)
 
 
+def run_demo(args):
+    """Renders side-by-side comparison video clips and presentation slide assets."""
+    from experiments.generate_presentation_assets import main as assets_main
+    from experiments.render_comparisons import main as render_main
+    print("\n--- [1/2] Generating Presentation Slide Cards & HTML Deck ---")
+    assets_main()
+    print("\n--- [2/2] Rendering Side-by-Side Comparison Videos & GIFs ---")
+    render_main()
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="Hetero-Traffic-Control: Empirical Traffic Modelling & Adaptive Signal Control CLI",
@@ -72,6 +82,7 @@ Examples:
   python main.py --eval --flight flight_dji0003_13_5 --frames 500
   python main.py --benchmark --seeds 10 --workers 16
   python main.py --figures
+  python main.py --demo
   python main.py --test
         """
     )
@@ -80,6 +91,7 @@ Examples:
     group.add_argument("--eval", action="store_true", help="Run head-to-head dual model evaluation")
     group.add_argument("--benchmark", action="store_true", help="Run parallel Monte Carlo benchmark suite")
     group.add_argument("--figures", action="store_true", help="Generate all publication figures")
+    group.add_argument("--demo", action="store_true", help="Render comparison videos and presentation assets")
     group.add_argument("--test", action="store_true", help="Execute pytest test suite")
 
     parser.add_argument("--flight", type=str, default="flight_dji0003_13_5",
@@ -98,6 +110,8 @@ Examples:
         run_benchmark(args)
     elif args.figures:
         run_figures(args)
+    elif args.demo:
+        run_demo(args)
     elif args.test:
         run_tests(args)
 

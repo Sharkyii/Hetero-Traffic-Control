@@ -14,6 +14,7 @@
 
 - [Why This Matters: The Real-World Problem](#-why-this-matters-the-real-world-problem)
 - [The Dual-Intelligence Architecture](#-the-dual-intelligence-architecture)
+- [Live Simulation Demonstrations: Old Model vs. Our Model](#-live-simulation-demonstrations-old-model-vs-our-model)
 - [Key Benchmark Results (80 Monte Carlo Runs)](#-key-benchmark-results-80-monte-carlo-runs)
 - [Lane-by-Lane Signal Timing & Calculation Results](#-lane-by-lane-signal-timing--computational-calculation-results)
 - [Visual Deep Dives & Empirical Analysis](#-visual-deep-dives--empirical-analysis)
@@ -111,6 +112,47 @@ flowchart LR
 * **Real-Time Parameter Estimation:** Replaces static car-following models with an analytical Extended Kalman Filter running per vehicle every $0.25\text{ s}$.
 * **Headway Personalization:** Continuously adapts time headway $T_i$, maximum acceleration $a_{\max}^{(i)}$, and standstill distance $s_{0,i}$.
 * **Sub-Microsecond Efficiency:** Implemented via analytical Jacobians with zero dynamic memory allocation, consuming **$< 18\,\mu\text{s}$ per vehicle** on standard CPUs.
+
+---
+
+## 🎬 Live Simulation Demonstrations: Old Model vs. Our Model
+
+To visually substantiate the empirical benchmarks, the framework includes synchronous side-by-side simulation replays running on identical real-world drone trajectory inputs. Each replay directly contrasts the **Old Baseline Model** (Standard Fixed 6.0s IRC All-Red Timer + Static IDM Physics) against **Our Proposed Model** (H-QC-MPC Dynamic Clearance + Online Dual-EKF):
+
+### 1. Dynamic 1.8s Box Clearance vs. Fixed 6.0s All-Red Dead-Time
+<p align="center">
+  <img src="results/videos/clip1_clearance.gif" width="100%" alt="Dynamic 1.8s Box Clearance vs Fixed 6.0s All-Red">
+</p>
+
+* **Old Model Failure:** Mandates a rigid $6.0\text{ s}$ (24 frames) all-red delay between every phase switch, leaving the entire intersection completely frozen with empty tarmac while queues stack up behind red lights.
+* **Our Proposed Solution:** Monitors the 2D polygon boundaries of the central conflict area in real time. The moment the last crossing vehicle exits the box ($N_{\text{box}} = 0$, typically $1.5\text{--}2.0\text{ s}$), green is awarded to the next phase immediately.
+* **Operational Impact:** Recovers **$4.0\text{ s} - 4.5\text{ s}$ of wasted dead-time per cycle** ($68\%\text{--}75\%$ clearance delay cut) with **100% collision-free safety**.
+
+---
+
+### 2. Anti-Starvation 20.0s Green Cap Preemption Under Heavy Surge
+<p align="center">
+  <img src="results/videos/clip2_starvation_cap.gif" width="100%" alt="Anti-Starvation 20.0s Green Cap Preemption">
+</p>
+
+* **Old Model Failure:** During intense traffic surges (e.g. Flight 3), standard controllers allow the dominant arterial to hold green for $> 35.0\text{ s}$, starving minor cross-streets and creating catastrophic queue spillback.
+* **Our Proposed Solution:** Enforces an explicit, safety-critical **$20.0\text{ s}$ (80 frames) anti-starvation ceiling**. Once an arm hits 20s of continuous service, the signal forces a phase transition to relieve cross-arm queues.
+* **Operational Impact:** Slashes peak commuter travel times by **$60.2\text{ s}$ per vehicle ($-55.5\%$)** in Flight 3 and guarantees fair network-wide service.
+
+---
+
+### 3. Old Static Physics vs. Our Online Dual-EKF Adaptive Model
+<p align="center">
+  <img src="results/videos/clip3_model_diff_dual_ekf.gif" width="100%" alt="Old Static Model vs Our Online Dual-EKF Adaptive Model">
+</p>
+
+* **Old Model Failure:** Assumes every driver behaves identically according to fixed textbook parameters ($T=1.2\text{s}, a_{\max}=0.8\text{ m/s}^2, s_0=0.3\text{ m}$), failing to account for aggressive 2-wheelers or sluggish commercial trucks.
+* **Our Proposed Solution:** Runs an online, zero-allocation Dual Extended Kalman Filter that personalizes $T_i, a_{\max}^{(i)}, s_{0,i}$ for every vehicle live every $0.25\text{ s}$ in **$< 18\,\mu\text{s}$ per car**.
+* **Operational Impact:** Unlocks a **$+73.3\%$ throughput surge** in dense platoons by allowing aggressive drivers to compress headway naturally without triggering artificial phantom braking.
+
+> [!TIP]
+> **Interactive Presentation Deck:**
+> Open [`results/presentation/interactive_presentation.html`](results/presentation/interactive_presentation.html) in any web browser to view the standalone, 16:9 slide presentation deck featuring interactive metric cards, full comparison video loops, and keyboard navigation.
 
 ---
 
