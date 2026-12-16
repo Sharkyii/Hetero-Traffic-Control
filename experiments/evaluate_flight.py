@@ -1,7 +1,19 @@
 """
-evaluate_dual_new_models.py — High-Performance CPU Evaluator for the Two New Traffic Intelligence Models
+evaluate_flight.py — Head-to-head evaluation of signal controllers and driver models on one drone flight.
 
-Evaluates:
+Model variants (MODEL_NAMES):
+  baseline_fixed_time   Fixed-time round robin: 20 s green + 6 s all-red per arm, global calibrated IDM.
+  baseline_max_pressure Classic max-pressure (acyclic, 2-20 s green, fixed 6 s all-red), global calibrated IDM.
+  model1_h_qc_mpc       H-QC-MPC (queue clearing + event-driven box clearance), global calibrated IDM.
+  model2_vehicle_online_learner
+                        H-QC-MPC + per-driver IDM parameters estimated online by the EKF from each real
+                        driver's observed car following in the drone data.
+
+The three controllers share the same driver model, so comparing them measures the controller.
+Model 1 vs Model 2 share the same controller, so comparing them measures driver-model fidelity
+(which one reproduces the real crossings better), not a traffic-control improvement.
+
+Original description:
   Model 1: H-QC-MPC (Heterogeneous Queue-Clearing Max-Pressure Controller)
            - Dynamic polygon box clearance (eliminates static 6s all-red delay)
            - Exhaustive queue service (holds green until queued platoon completely clears)
@@ -26,6 +38,7 @@ Usage:
 """
 
 import os
+from types import SimpleNamespace
 import sys
 import math
 import json
@@ -33,19 +46,19 @@ import argparse
 import numpy as np
 from collections import defaultdict
 
-# Pure CPU Execution
-os.environ["SDL_VIDEODRIVER"] = "dummy"
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT_DIR)
 
-import pygame
-pygame.init()
 
 from simulation.config import (
     PIXELS_PER_METER, METERS_PER_PIXEL, DT, FPS,
     VEHICLE_PARAMS, FORCES_ENABLED, STOP_BUFFER_METERS,
     ENTRY_ROADS, EXIT_ROADS, WIDTH, HEIGHT,
+    px_per_frame_to_mps, desired_speed_mps,
 )
+from simulation.real_observations import build_real_observations
+from controllers.signal_schedule import FixedTimeController
+from controllers.baseline_max_pressure import HeterogeneousMaxPressureController
 from simulation.data_loader import DataLoader
 from models.potential_fields import compute_all_forces
 from models.idm import apply_idm
@@ -216,12 +229,82 @@ def build_road_config(roads, offset):
     return cfg
 
 
-def simulate_model(model_name: str, source: str = "flight_dji003_21_8",
-                   max_frames: int = 400, profile_path: str = None):
+MODEL_NAMES = [
+    "baseline_fixed_time",
+    "baseline_max_pressure",
+    "model1_h_qc_mpc",
+    "model2_vehicle_online_learner",
+]
+
+# Shared signal bounds so the controllers differ only in their logic, not their limits.
+MAX_GREEN_FRAMES = 80        # 20 s cap (H-QC-MPC anti-starvation ceiling)
+FIXED_CLEARANCE_FRAMES = 24  # 6 s IRC all-red
+
+
+def choose_destination(traj_exit, tm_entry, straight_exit):
     """
-    Simulates either:
-      - 'model1_h_qc_mpc': Queue-clearing max pressure alone
-      - 'model2_vehicle_online_learner': Queue-clearing max pressure + Online Vehicle Learner
+    Exit road (and lateral exit position s in [0, 1]) for a vehicle crossing its stop line.
+
+    traj_exit: exit road the real vehicle actually reached in the trajectories (None if it
+               did not reach one during the recording); same definition as the ground truth.
+    tm_entry:  (exit_road, s or None) from turning_movements.json, or None. That file names
+               an ENTRY road as the exit for 8-20% of tracks and disagrees with the trajectory
+               for 8-21%; such cars drove into oncoming queues, never arrived and deadlocked
+               the box. It is a fallback only, and only when it names a real exit road.
+    straight_exit: straight-ahead exit, used when neither source gives an exit road.
+    """
+    if traj_exit in ALL_EXITS:
+        s = tm_entry[1] if (tm_entry and tm_entry[0] == traj_exit and tm_entry[1] is not None) else 0.5
+        return traj_exit, s
+    if tm_entry and tm_entry[0] in ALL_EXITS:
+        return tm_entry[0], (tm_entry[1] if tm_entry[1] is not None else 0.5)
+    return straight_exit, 0.5
+
+
+class FrameView(SimpleNamespace):
+    """Live simulation state after one frame (see iter_flight). Positions: car.pos in metres
+    in the shifted frame; original drone pixels = car.pos * PIXELS_PER_METER - offset."""
+
+
+def make_controller(model_name: str):
+    if model_name == "baseline_fixed_time":
+        return FixedTimeController(entry_roads=ENTRY_ROADS, green_frames=MAX_GREEN_FRAMES,
+                                   clearance_frames=FIXED_CLEARANCE_FRAMES)
+    if model_name == "baseline_max_pressure":
+        return HeterogeneousMaxPressureController(
+            entry_roads=ENTRY_ROADS, exit_roads=ALL_EXITS, pcu_weights=DEFAULT_PCU_WEIGHTS,
+            min_green_frames=8, max_green_frames=MAX_GREEN_FRAMES,
+            clearance_frames=FIXED_CLEARANCE_FRAMES, mode='acyclic')
+    if model_name in ("model1_h_qc_mpc", "model2_vehicle_online_learner"):
+        return HeteroQueueClearingController(
+            entry_roads=ENTRY_ROADS, exit_roads=ALL_EXITS, pcu_weights=DEFAULT_PCU_WEIGHTS,
+            min_hold_frames=8, max_starvation_frames=MAX_GREEN_FRAMES,
+            starvation_pcu_threshold=10.0, min_clearance_frames=2)
+    raise ValueError(f"Unknown model '{model_name}'. Expected one of {MODEL_NAMES}")
+
+
+def simulate_model(model_name: str, source: str = "flight_dji003_21_8",
+                   max_frames: int = None, profile_path: str = None, progress: bool = True):
+    """
+    Simulates one model variant (see MODEL_NAMES) on one drone flight.
+    max_frames=None simulates the whole recording.
+    Returns (metrics, sim_log, param_trajectories).
+    """
+    gen = iter_flight(model_name, source, max_frames, profile_path, progress=progress)
+    while True:
+        try:
+            next(gen)
+        except StopIteration as done:
+            return done.value
+
+
+def iter_flight(model_name: str, source: str = "flight_dji003_21_8",
+                max_frames: int = None, profile_path: str = None, progress: bool = True):
+    """
+    Generator form of simulate_model, the single simulation loop shared by the benchmark,
+    the comparison-video renderer and the interactive visualizer. Yields a FrameView after
+    every simulated frame; its return value (StopIteration.value) is
+    (metrics, sim_log, param_trajectories).
     """
     # 1. Apply calibrated parameter profile
     if profile_path and os.path.exists(profile_path):
@@ -249,18 +332,10 @@ def simulate_model(model_name: str, source: str = "flight_dji003_21_8",
     if not os.path.exists(tm_path):
         tm_path = os.path.join(ROOT_DIR, "turning_movements.json")
     real_exits = compute_real_exits(csv_path, source, tm_path, cfg, offset)
+    real_obs, real_crossings = build_real_observations(loader, roads, cfg,
+                                                        middle["polygon"] if middle else None)
 
-
-    # Controller setup
-    controller = HeteroQueueClearingController(
-        entry_roads=ENTRY_ROADS,
-        exit_roads=ALL_EXITS,
-        pcu_weights=DEFAULT_PCU_WEIGHTS,
-        min_hold_frames=8,
-        max_starvation_frames=80,
-        starvation_pcu_threshold=10.0,
-        min_clearance_frames=2
-    )
+    controller = make_controller(model_name)
 
     learner = None
     if model_name == "model2_vehicle_online_learner":
@@ -284,14 +359,19 @@ def simulate_model(model_name: str, source: str = "flight_dji003_21_8",
     sim_log = []
     param_trajectories = defaultdict(list)
 
-    total_frames = min(max_frames, loader.max_frame + 1) if loader.max_frame > 0 else max_frames
+    total_frames = loader.max_frame + 1 if max_frames is None else min(max_frames, loader.max_frame + 1)
+    spawned_ids = set()
+    ekf_updates = 0
 
     for step_idx in range(total_frames):
         # 1. Spawn new vehicles
         new_records = loader.get_cars_for_frame(sim_frame)
         for r in new_records:
             tid = int(r["track_id"])
-            if any(c.track_id == tid for c in cars):
+            # Spawn each real vehicle once, at its first frame on an entry road. Without the
+            # spawned_ids check a vehicle that finished in the simulation was re-spawned at its
+            # real position on the next frame, and parked (static) vehicles drove off as traffic.
+            if tid in spawned_ids or tid in loader.static_ids:
                 continue
             orig_x, orig_y = float(r["x"]), float(r["y"])
             road_num = which_road(orig_x, orig_y, roads, allowed=ENTRY_ROADS)
@@ -304,10 +384,13 @@ def simulate_model(model_name: str, source: str = "flight_dji003_21_8",
             vp = VEHICLE_PARAMS[v_class]
             rc = cfg[road_num]
 
-            raw_spd = float(r.get("robust_speed", r.get("speed", 0.0)))
-            init_spd = float(np.clip(raw_spd * METERS_PER_PIXEL, 0.0, vp['desired_speed']))
+            raw_spd = float(r.get("robust_speed", r.get("speed", 0.0)))  # px/frame
+            init_spd = float(np.clip(px_per_frame_to_mps(raw_spd), 0.0,
+                                     px_per_frame_to_mps(vp['desired_speed'])))
 
-            car = make_car(tid, orig_x + offset[0], orig_y + offset[1],
+            # make_car adds the offset itself; passing shifted coords here put every car
+            # 40.7 m west / 9.5 m north of its real road (offset applied twice).
+            car = make_car(tid, orig_x, orig_y,
                            rc["direction"] * init_spd,
                            vp['desired_speed'], max(raw_w, raw_h), min(raw_w, raw_h),
                            offset[0], offset[1], rc["direction"], vp)
@@ -318,6 +401,18 @@ def simulate_model(model_name: str, source: str = "flight_dji003_21_8",
             car.vehicle_class = v_class
             car.track_id = tid
 
+            # Slip-road vehicles: the real driver reached its exit without entering the
+            # junction box (free left turn, or turn into the other half of the same arm;
+            # 22-31% of real crossings). They ignore the signal and follow their real path.
+            rc_real = real_crossings.get(tid)
+            car.free_turn = bool(rc_real and rc_real.get("used_box") is False)
+            if car.free_turn:
+                car.slip_dest = rc_real["exit_road"]
+                car.slip_path_m = [np.array([(px + offset[0]) * METERS_PER_PIXEL,
+                                             (py + offset[1]) * METERS_PER_PIXEL])
+                                   for px, py in rc_real["slip_path_px"]]
+                car.slip_start_proj = float(np.dot(car.slip_path_m[0], rc["direction"]))
+
             # Model 2: register into online learner
             if learner is not None:
                 car.custom_params = learner.register_vehicle(
@@ -325,8 +420,8 @@ def simulate_model(model_name: str, source: str = "flight_dji003_21_8",
                     veh_class=v_class,
                     length_px=max(raw_w, raw_h),
                     width_px=min(raw_w, raw_h),
-                    v_entry=float(np.linalg.norm(car.vel)) if hasattr(car, 'vel') else 0.0,
-                    meters_per_pixel=METERS_PER_PIXEL
+                    meters_per_pixel=METERS_PER_PIXEL,
+                    v_entry_m_s=init_spd,
                 )
                 param_trajectories[tid].append({
                     "frame": sim_frame,
@@ -336,6 +431,7 @@ def simulate_model(model_name: str, source: str = "flight_dji003_21_8",
                 })
 
             cars.append(car)
+            spawned_ids.add(tid)
             spawn_frames[tid] = sim_frame
             vehicle_classes[tid] = v_class
 
@@ -346,45 +442,41 @@ def simulate_model(model_name: str, source: str = "flight_dji003_21_8",
                 by_road[car.current_road].append(car)
 
         # 3. Model 2 Online EKF Updates
+        # The learner observes the REAL driver with the same track id in the drone data
+        # (speed, gap and closing speed to its real leader, and its real acceleration) and
+        # updates that driver's IDM parameters; the simulated vehicle then drives with them.
+        # Only frames where the real driver is car-following on an entry approach are used.
         if learner is not None:
-            for road_num, road_cars in by_road.items():
-                rc = cfg[road_num]
-                dir_ = rc["direction"]
-                sorted_cars = sorted(road_cars, key=lambda c: float(np.dot(c.pos, dir_)), reverse=True)
-                for idx, c in enumerate(sorted_cars):
-                    lead_car = sorted_cars[idx - 1] if idx > 0 else None
-                    if lead_car is not None:
-                        d_pos = np.linalg.norm(lead_car.pos - c.pos) - lead_car.radius - c.radius
-                        v_lead = float(np.linalg.norm(lead_car.vel))
-                    else:
-                        d_pos = 100.0
-                        v_lead = float(np.linalg.norm(c.vel))
-
-                    v_cur = float(np.linalg.norm(c.vel))
-                    v0_cur = float(getattr(c, 'v_desired', 15)) * METERS_PER_PIXEL
-                    a_cur = float(np.dot(c.acc, dir_)) if hasattr(c, 'acc') else 0.0
-                    dv_cur = v_cur - v_lead
-                    g_cur = max(0.1, d_pos)
-
-                    updated_params = learner.update_vehicle(
-                        veh_id=c.track_id,
-                        v=v_cur,
-                        v0=v0_cur,
-                        g=g_cur,
-                        dv=dv_cur,
-                        observed_accel=a_cur
-                    )
-                    c.custom_params = updated_params
-                    if step_idx % 4 == 0:  # sample every second
-                        param_trajectories[c.track_id].append({
-                            "frame": sim_frame,
-                            "T": float(updated_params.get("IDM_T", 0.8)),
-                            "a_max": float(updated_params.get("IDM_A", 0.7)),
-                            "s0": float(updated_params.get("IDM_S0", 0.3)),
-                        })
+            frame_obs = real_obs.get(sim_frame, {})
+            for c in cars:
+                if not (c.active and c.state == 'entry' and c.current_road in ENTRY_ROADS):
+                    continue
+                o = frame_obs.get(c.track_id)
+                if o is None:
+                    continue
+                v_obs, g_obs, dv_obs, a_obs = o
+                updated_params = learner.update_vehicle(
+                    veh_id=c.track_id,
+                    v=v_obs,
+                    v0=desired_speed_mps(c),
+                    g=g_obs,
+                    dv=dv_obs,
+                    observed_accel=a_obs,
+                )
+                c.custom_params = updated_params
+                ekf_updates += 1
+                if step_idx % 4 == 0:  # sample every second
+                    param_trajectories[c.track_id].append({
+                        "frame": sim_frame,
+                        "T": float(updated_params.get("IDM_T", 0.8)),
+                        "a_max": float(updated_params.get("IDM_A", 0.7)),
+                        "s0": float(updated_params.get("IDM_S0", 0.3)),
+                    })
 
         # 4. Controller Phase Step (Exhaustive Queue Service + Dynamic Box Clearance)
-        active_transit_cars = [c for c in cars if c.active and c.state == 'transit']
+        # Slip-road vehicles never enter the box, so they must not hold the clearance phase.
+        active_transit_cars = [c for c in cars if c.active and c.state == 'transit'
+                               and not getattr(c, 'free_turn', False)]
         box_occupied = (len(active_transit_cars) > 0)
 
         queue_hetero = {r: defaultdict(int) for r in ENTRY_ROADS}
@@ -408,12 +500,12 @@ def simulate_model(model_name: str, source: str = "flight_dji003_21_8",
             elif car.current_road in ALL_EXITS:
                 exit_hetero[car.current_road][v_cls] += 1
 
-        controller.step(
-            queue_data=queue_hetero,
-            approach_data=approach_hetero,
-            exit_data=exit_hetero,
-            box_occupied=box_occupied
-        )
+        if isinstance(controller, HeteroQueueClearingController):
+            controller.step(queue_data=queue_hetero, approach_data=approach_hetero,
+                            exit_data=exit_hetero, box_occupied=box_occupied)
+        else:
+            controller.step(queue_data=queue_hetero, approach_data=approach_hetero,
+                            exit_data=exit_hetero)
 
         current_green_road = controller.active_arm
         is_clearing = (controller.phase_state == 'clearance')
@@ -449,7 +541,9 @@ def simulate_model(model_name: str, source: str = "flight_dji003_21_8",
                 car.F_steer = f_fwd + f_lat
 
         # 6. IDM Car Following
-        crossing_pool_cars = [c for c in cars if c.active and c.state in ('entry', 'transit')]
+        # Only vehicles crossing the box are crossing threats. Including entry-state cars made
+        # exit-road cars brake for oncoming traffic on the other half of the same divided road.
+        crossing_pool_cars = [c for c in cars if c.active and c.state == 'transit']
         for road_num, road_cars in by_road.items():
             rc = cfg[road_num]
             red_light = not (road_num == current_green_road and not is_clearing)
@@ -486,6 +580,11 @@ def simulate_model(model_name: str, source: str = "flight_dji003_21_8",
                                        math.cos(car.theta - base_road_angle))
                 if abs(theta_dev) > math.radians(5.0):
                     car.theta = base_road_angle + np.clip(theta_dev, -math.radians(5.0), math.radians(5.0))
+            else:
+                # Exit road: straighten out along the road (at most 12 deg per 0.25 s step).
+                theta_dev = math.atan2(math.sin(car.theta - base_road_angle),
+                                       math.cos(car.theta - base_road_angle))
+                car.theta -= float(np.clip(theta_dev, -math.radians(12.0), math.radians(12.0)))
 
             delta = np.array([spd * math.cos(car.theta), spd * math.sin(car.theta)]) * dt_sim
             others = [(pos, r) for c2, pos, r in move_snapshot_by_road.get(car.current_road, []) if c2 is not car]
@@ -511,6 +610,17 @@ def simulate_model(model_name: str, source: str = "flight_dji003_21_8",
             dir_ = rc["direction"]
             for car in list(by_road[road_num]):
                 proj = np.dot(car.pos, dir_)
+                if getattr(car, "free_turn", False):
+                    if proj >= min(car.slip_start_proj, rc["stop_line_proj_m"]):
+                        by_road[road_num].remove(car)
+                        RT.start_slip_transit(car, car.slip_dest, car.slip_path_m, cfg, sim_frame=sim_frame)
+                    continue
+                if proj >= rc["stop_line_proj_m"] and (road_num != current_green_road or is_clearing):
+                    # Red is a hard stop: only the green arm may enter the box. A car that could not
+                    # brake in time (or was first seen past the line) is held at the stop line.
+                    car.pos = car.pos - dir_ * (proj - (rc["stop_line_proj_m"] - 0.05))
+                    car.vel = np.zeros(2)
+                    continue
                 if proj >= rc["stop_line_proj_m"]:
                     car.state = 'crossing'
                     discharged_counts[car.vehicle_class] += 1
@@ -523,15 +633,9 @@ def simulate_model(model_name: str, source: str = "flight_dji003_21_8",
                         8: {"straight": 3, "left": 1, "right": 5}
                     }
                     r_opts = ROUTES.get(road_num, {"straight": 5})
-                    real = real_exits.get(car.track_id)
-                    s_raw = 0.5
-                    if real is not None:
-                        real_dest, real_s = real
-                        dest = real_dest if real_dest in cfg else r_opts["straight"]
-                        s_exit = real_s if real_s is not None else s_raw
-                    else:
-                        dest = r_opts["straight"]
-                        s_exit = s_raw
+                    dest, s_exit = choose_destination(
+                        (real_crossings.get(car.track_id) or {}).get("exit_road"),
+                        real_exits.get(car.track_id), r_opts["straight"])
 
                     if dest is not None and dest in cfg:
                         entrance_point_m = (cfg[dest]["stop_p1"] + cfg[dest]["stop_p2"]) / 2.0
@@ -549,7 +653,10 @@ def simulate_model(model_name: str, source: str = "flight_dji003_21_8",
         transit_cars = [c for c in cars if c.active and c.state == 'transit']
         just_arrived = []
         for car in transit_cars:
-            if RT.check_arrival(car, cfg[car.dest_road]["polygon_m"]):
+            # Arrive only in the second half of the path, so a path that clips the exit road's
+            # polygon near its start does not hand the car over facing the wrong way.
+            if (getattr(car, "transit_path_idx", 0) >= len(car.transit_path) // 2
+                    and RT.check_arrival(car, cfg[car.dest_road]["polygon_m"])):
                 dest_rc = cfg[car.dest_road]
                 car.current_road = car.dest_road
                 car.state = 'entry'
@@ -583,11 +690,19 @@ def simulate_model(model_name: str, source: str = "flight_dji003_21_8",
         cars = [c for c in cars if c.active]
         sim_frame += 1
 
+        yield FrameView(
+            step=step_idx, sim_frame=sim_frame, total_frames=total_frames, cars=cars,
+            controller=controller, learner=learner, offset=offset, roads=roads, middle=middle,
+            cfg=cfg, loader=loader, real_crossings=real_crossings,
+            transit_count=len(active_transit), box_occupied=box_occupied,
+            completed=len(completed_trip_frames), queues=queue_lengths,
+        )
+
         # Live Progress Reporting every 25 frames
-        if (step_idx + 1) % 25 == 0 or (step_idx + 1) == total_frames:
+        if progress and ((step_idx + 1) % 25 == 0 or (step_idx + 1) == total_frames):
             cur_completed = len(completed_trip_frames)
             cur_pcu = sum(DEFAULT_PCU_WEIGHTS.get(vehicle_classes.get(tid, 'medium'), 1.0) for tid in completed_trip_frames)
-            cur_clear_saved = controller.saved_clearance_frames * dt_sim
+            cur_clear_saved = getattr(controller, "saved_clearance_frames", 0) * dt_sim
             print(f"      [{model_name}] Step {step_idx+1:3d}/{total_frames} ({(step_idx+1)/total_frames*100:4.1f}%) | Active: {len(cars):2d} | Queues: {sum(queue_lengths.values()):2d} | Completed: {cur_completed:2d} ({cur_pcu:.1f} PCU) | Saved Clear: {cur_clear_saved:.1f}s", flush=True)
 
     # Aggregate Metrics Calculation
@@ -597,7 +712,7 @@ def simulate_model(model_name: str, source: str = "flight_dji003_21_8",
 
     delays = [completed_trip_frames[tid] * dt_sim for tid in completed_tids]
     stopped = [stopped_frames_per_car.get(tid, 0) * dt_sim for tid in completed_tids]
-    saved_clearance = controller.saved_clearance_frames * dt_sim
+    saved_clearance = getattr(controller, "saved_clearance_frames", 0) * dt_sim
 
     avg_speed = float(np.mean(speeds_recorded)) if speeds_recorded else 0.0
 
@@ -626,6 +741,29 @@ def simulate_model(model_name: str, source: str = "flight_dji003_21_8",
     early_cutoffs = getattr(controller, 'early_cutoffs', getattr(controller, 'preemption_events', 0))
     elastic_extensions = getattr(controller, 'extensions', 0)
 
+    # 5. Time in system for EVERY spawned vehicle. Trip-time metrics above only cover vehicles
+    #    that finished inside the window, so a model that finishes fewer (slow) vehicles looks
+    #    faster. Here an unfinished vehicle counts the time it has spent so far.
+    end_frame = sim_frame
+    time_in_system = [
+        (completed_trip_frames[tid] if tid in completed_trip_frames else end_frame - f0) * dt_sim
+        for tid, f0 in spawn_frames.items()
+    ]
+    n_spawned = len(spawn_frames)
+
+    # 6. Ground truth from the drone recording over the same frames and the same vehicles
+    #    (non-static, first seen on an entry road).
+    real_in_window = {t: c for t, c in real_crossings.items() if c["entry_frame"] < end_frame}
+    real_done = {t: c for t, c in real_in_window.items()
+                 if c["exit_frame"] is not None and c["exit_frame"] < end_frame}
+    real_trip = [(c["exit_frame"] - c["entry_frame"]) * dt_sim for c in real_done.values()]
+    real_tis = [((c["exit_frame"] if t in real_done else end_frame) - c["entry_frame"]) * dt_sim
+                for t, c in real_in_window.items()]
+    real_pcu = sum(DEFAULT_PCU_WEIGHTS.get(classify_vehicle(c["w"], c["h"]), 1.0) for c in real_done.values())
+
+    def _pct_err(sim_v, real_v):
+        return float((sim_v - real_v) / real_v * 100.0) if real_v else None
+
     if hasattr(controller, 'R_hat'):
         turning_ratios_r_hat = {
             f"arm_{r}": {f"exit_{e}": round(float(controller.R_hat[r][e]), 4) for e in controller.exit_roads}
@@ -648,7 +786,23 @@ def simulate_model(model_name: str, source: str = "flight_dji003_21_8",
         "throughput_pcu_per_hour": throughput_pcu_per_hour,
         "class_breakdown": discharged_counts,
 
-        # Delay & Travel Time Metrics (Lioris 2016)
+        # All spawned vehicles (finished + still in the network at the end)
+        "spawned_vehicles": n_spawned,
+        "unfinished_vehicles": n_spawned - n_completed,
+        "mean_time_in_system_s": float(np.mean(time_in_system)) if time_in_system else 0.0,
+        "total_time_in_system_veh_h": float(np.sum(time_in_system) / 3600.0),
+
+        # Ground truth: what actually happened in the drone recording (same window, same vehicles)
+        "real_spawned_vehicles": len(real_in_window),
+        "real_completed_vehicles": len(real_done),
+        "real_completed_pcu": float(real_pcu),
+        "real_mean_trip_time_s": float(np.mean(real_trip)) if real_trip else 0.0,
+        "real_mean_time_in_system_s": float(np.mean(real_tis)) if real_tis else 0.0,
+        "completed_vehicles_error_pct": _pct_err(n_completed, len(real_done)),
+        "mean_time_in_system_error_pct": _pct_err(float(np.mean(time_in_system)) if time_in_system else 0.0,
+                                                  float(np.mean(real_tis)) if real_tis else 0.0),
+
+        # Delay & travel time, FINISHED VEHICLES ONLY (biased when completion counts differ)
         "mean_trip_time_s": float(np.mean(delays)) if delays else 0.0,
         "p95_trip_time_s": p95_trip_time_s,
         "max_trip_time_s": max_trip_time_s,
@@ -682,96 +836,67 @@ def simulate_model(model_name: str, source: str = "flight_dji003_21_8",
     if learner is not None:
         stats = learner.get_summary_stats()
         stats["total_registered"] = len(learner.vehicles) + len(learner.history)
-        stats["total_updates"] = sum(st.update_count for st in learner.vehicles.values())
+        stats["total_updates"] = ekf_updates
         metrics["learner_stats"] = stats
 
     return metrics, sim_log, param_trajectories
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Evaluate and generate logs for the two new traffic models.")
+    parser = argparse.ArgumentParser(description="Evaluate signal controllers and driver models on one drone flight.")
     parser.add_argument("--source", default="flight_dji003_21_8", help="Flight dataset source (default: flight_dji003_21_8)")
-    parser.add_argument("--frames", type=int, default=400, help="Number of frames to simulate (default: 400 = 100s)")
-    parser.add_argument("--profile", default="calibration/profiles/universal_profile.json", help="Microscopic force profile")
-    parser.add_argument("--log-dir", default=None, help="Root directory for saving logs (default: results/logs)")
+    parser.add_argument("--frames", type=int, default=None, help="Frames to simulate (default: the whole recording)")
+    parser.add_argument("--profile", default="calibration/profiles/universal_profile.json", help="Calibrated parameter profile")
+    parser.add_argument("--models", nargs="+", default=MODEL_NAMES, choices=MODEL_NAMES, help="Model variants to run")
+    parser.add_argument("--log-dir", default=None, help="Root directory for saving logs (default: results/logs/single_flight)")
     args = parser.parse_args()
 
-    print("\n===================================================================", flush=True)
-    print(f" Traffic Modelling — Evaluation & Logging for 2 New Models", flush=True)
-    print(f" Dataset: {args.source} | Duration: {args.frames} frames ({args.frames/4:.1f}s)", flush=True)
-    print(f" Execution Mode: Pure CPU (Vectorized)", flush=True)
-    print("===================================================================\n", flush=True)
+    profile = args.profile if os.path.isabs(args.profile) else os.path.join(ROOT_DIR, args.profile)
+    base_log_dir = os.path.join(ROOT_DIR, args.log_dir) if args.log_dir else os.path.join(ROOT_DIR, "results", "logs", "single_flight")
+    print(f"\nDataset: {args.source} | frames: {args.frames or 'full recording'} | profile: {profile}", flush=True)
 
-    # Output directories
-    base_log_dir = os.path.join(ROOT_DIR, args.log_dir) if args.log_dir else os.path.join(ROOT_DIR, "results", "logs")
+    results = {}
+    for i, name in enumerate(args.models, 1):
+        print(f"\n[{i}/{len(args.models)}] Simulating {name} ...", flush=True)
+        metrics, sim_log, params = simulate_model(name, source=args.source, max_frames=args.frames, profile_path=profile)
+        out = os.path.join(base_log_dir, args.source, name)
+        os.makedirs(out, exist_ok=True)
+        with open(os.path.join(out, "metrics.json"), "w") as f:
+            json.dump(metrics, f, indent=2)
+        with open(os.path.join(out, "simulation_log.json"), "w") as f:
+            json.dump(sim_log, f, indent=2)
+        if params:
+            with open(os.path.join(out, "parameter_trajectories.json"), "w") as f:
+                json.dump(params, f, indent=2)
+        results[name] = metrics
 
-    dir_m1 = os.path.join(base_log_dir, "model1_h_qc_mpc")
-    dir_m2 = os.path.join(base_log_dir, "model2_vehicle_online_learner")
-    os.makedirs(dir_m1, exist_ok=True)
-    os.makedirs(dir_m2, exist_ok=True)
+    with open(os.path.join(base_log_dir, args.source, "comparison_summary.json"), "w") as f:
+        json.dump({"dataset": args.source, "profile": profile, "models": results}, f, indent=2)
 
-    # 1. Run Model 1: H-QC-MPC
-    print("[1/2] Simulating Model 1: Heterogeneous Queue-Clearing Controller (H-QC-MPC)...", flush=True)
-    m1_metrics, m1_log, _ = simulate_model("model1_h_qc_mpc", source=args.source, max_frames=args.frames, profile_path=args.profile)
-    
-    with open(os.path.join(dir_m1, "metrics.json"), "w") as f:
-        json.dump(m1_metrics, f, indent=2)
-    with open(os.path.join(dir_m1, "simulation_log.json"), "w") as f:
-        json.dump(m1_log, f, indent=2)
-    print(f"  -> Model 1 Logs successfully written to {dir_m1}/", flush=True)
-
-    # 2. Run Model 2: VehicleOnlineLearner (H-QC-MPC + Online EKF)
-    print("\n[2/2] Simulating Model 2: H-QC-MPC + VehicleOnlineLearner (Online Dual-EKF)...", flush=True)
-    m2_metrics, m2_log, m2_params = simulate_model("model2_vehicle_online_learner", source=args.source, max_frames=args.frames, profile_path=args.profile)
-
-    with open(os.path.join(dir_m2, "metrics.json"), "w") as f:
-        json.dump(m2_metrics, f, indent=2)
-    with open(os.path.join(dir_m2, "simulation_log.json"), "w") as f:
-        json.dump(m2_log, f, indent=2)
-    with open(os.path.join(dir_m2, "parameter_trajectories.json"), "w") as f:
-        json.dump(m2_params, f, indent=2)
-    print(f"  -> Model 2 Logs successfully written to {dir_m2}/", flush=True)
-
-    # 3. Save Comparative Summary
-    summary = {
-        "dataset": args.source,
-        "simulated_frames": args.frames,
-        "model1_h_qc_mpc": m1_metrics,
-        "model2_vehicle_online_learner": m2_metrics,
-        "comparison": {
-            "pcu_throughput_diff": m2_metrics["completed_pcu"] - m1_metrics["completed_pcu"],
-            "stopped_delay_reduction_s": m1_metrics["mean_stopped_s"] - m2_metrics["mean_stopped_s"],
-            "total_saved_clearance_s": m1_metrics["saved_clearance_s"],
-        }
-    }
-    with open(os.path.join(base_log_dir, "comparison_summary.json"), "w") as f:
-        json.dump(summary, f, indent=2)
-
-    # Print Table
-    print("\n" + "=" * 94)
-    print(f"{'Performance Metric':<42} | {'Model 1 (H-QC-MPC)':<22} | {'Model 2 (H-QC + EKF)':<22}")
-    print("-" * 94)
-    print(f"{'Throughput (Completed Vehicles)':<42} | {m1_metrics['completed_vehicles']:<22} | {m2_metrics['completed_vehicles']:<22}")
-    print(f"{'Throughput (Passenger Car Units, PCU)':<42} | {m1_metrics['completed_pcu']:<22.1f} | {m2_metrics['completed_pcu']:<22.1f}")
-    print(f"{'Discharge Flow Rate (PCU/hour)':<42} | {m1_metrics['throughput_pcu_per_hour']:<22.1f} | {m2_metrics['throughput_pcu_per_hour']:<22.1f}")
-    print(f"{'Mean Trip Travel Time (s)':<42} | {m1_metrics['mean_trip_time_s']:<22.2f} | {m2_metrics['mean_trip_time_s']:<22.2f}")
-    print(f"{'95th Percentile Travel Time (s)':<42} | {m1_metrics['p95_trip_time_s']:<22.2f} | {m2_metrics['p95_trip_time_s']:<22.2f}")
-    print(f"{'Mean Stopped Delay (s)':<42} | {m1_metrics['mean_stopped_s']:<22.2f} | {m2_metrics['mean_stopped_s']:<22.2f}")
-    print(f"{'Vehicles Experiencing Stop Delay (%)':<42} | {m1_metrics['percent_vehicles_stopped']:<21.1f}% | {m2_metrics['percent_vehicles_stopped']:<21.1f}%")
-    print(f"{'Mean Queue Length (Vehicles)':<42} | {m1_metrics['overall_mean_queue']:<22.2f} | {m2_metrics['overall_mean_queue']:<22.2f}")
-    print(f"{'Peak Observed Queue (Vehicles)':<42} | {m1_metrics['overall_max_queue']:<22} | {m2_metrics['overall_max_queue']:<22}")
-    print(f"{'Clearance Time Saved vs 6s (s)':<42} | {str(round(m1_metrics['saved_clearance_s'], 2)) + 's':<22} | {str(round(m2_metrics['saved_clearance_s'], 2)) + 's':<22}")
-    print(f"{'Signal Cycles Completed':<42} | {m1_metrics['cycle_count']:<22} | {m2_metrics['cycle_count']:<22}")
-    print(f"{'Phase Switches Executed':<42} | {m1_metrics['phase_switches']:<22} | {m2_metrics['phase_switches']:<22}")
-    print(f"{'Mean Green Phase Duration (s)':<42} | {m1_metrics['mean_green_duration_s']:<22.2f} | {m2_metrics['mean_green_duration_s']:<22.2f}")
-    print(f"{'In-Junction Collision Count':<42} | {m1_metrics['in_junction_collisions']:<22} | {m2_metrics['in_junction_collisions']:<22}")
-    if "learner_stats" in m2_metrics:
-        ls = m2_metrics["learner_stats"]
-        print(f"{'Adapted Vehicles (Online EKF)':<42} | {'N/A':<22} | {ls.get('total_registered', 0):<22}")
-        print(f"{'Total Parameter Updates Executed':<42} | {'N/A':<22} | {ls.get('total_updates', 0):<22}")
-        print(f"{'Fleet Mean Headway T (s)':<42} | {'N/A':<22} | {ls.get('mean_T', 0.0):<22.2f}")
-        print(f"{'Fleet Mean Peak Accel a_max (m/s²)':<42} | {'N/A':<22} | {ls.get('mean_A', 0.0):<22.2f}")
-    print("=" * 94 + "\n")
+    any_m = next(iter(results.values()))
+    rows = [
+        ("Duration (s)", "duration_seconds", "{:.1f}", None),
+        ("Vehicles spawned", "spawned_vehicles", "{}", "real_spawned_vehicles"),
+        ("Vehicles completed (entry->exit)", "completed_vehicles", "{}", "real_completed_vehicles"),
+        ("PCU completed", "completed_pcu", "{:.1f}", "real_completed_pcu"),
+        ("Mean time in system, all veh (s)", "mean_time_in_system_s", "{:.1f}", "real_mean_time_in_system_s"),
+        ("Mean trip time, finished only (s)", "mean_trip_time_s", "{:.1f}", "real_mean_trip_time_s"),
+        ("Mean stopped time, finished (s)", "mean_stopped_s", "{:.1f}", None),
+        ("Mean queue (veh)", "overall_mean_queue", "{:.1f}", None),
+        ("Phase switches", "phase_switches", "{}", None),
+        ("Mean green (s)", "mean_green_duration_s", "{:.1f}", None),
+        ("Clearance saved vs 6 s (s)", "saved_clearance_s", "{:.1f}", None),
+        ("Collisions (>50% overlap)", "in_junction_collisions", "{}", None),
+    ]
+    short = {"baseline_fixed_time": "FixedTime", "baseline_max_pressure": "MaxPress",
+             "model1_h_qc_mpc": "HQC(M1)", "model2_vehicle_online_learner": "HQC+EKF(M2)"}
+    header = f"{'Metric':<36}" + "".join(f"{short[n]:>13}" for n in results) + f"{'REAL':>10}"
+    print("\n" + header + "\n" + "-" * len(header))
+    for label, key, fmt, real_key in rows:
+        line = f"{label:<36}" + "".join(f"{fmt.format(results[n].get(key, 0)):>13}" for n in results)
+        line += f"{fmt.format(any_m[real_key]):>10}" if real_key else f"{'':>10}"
+        print(line)
+    print()
 
 
 if __name__ == "__main__":

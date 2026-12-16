@@ -6,7 +6,7 @@ from controllers.max_pressure import HeteroQueueClearingController, ENTRY_ROADS,
 from controllers.baseline_max_pressure import BaselineHeteroMaxPressureController, HeterogeneousMaxPressureController
 from controllers.signal_schedule import (
     green_roads, is_green, remaining_green_frames, phase_status,
-    GREEN_FRAMES, CLEARANCE_FRAMES, PHASE_FRAMES, CYCLE_LENGTH
+    GREEN_FRAMES, CLEARANCE_FRAMES, PHASE_FRAMES, CYCLE_LENGTH, FixedTimeController,
 )
 
 __all__ = [
@@ -24,4 +24,5 @@ __all__ = [
     "CLEARANCE_FRAMES",
     "PHASE_FRAMES",
     "CYCLE_LENGTH",
+    "FixedTimeController",
 ]

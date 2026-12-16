@@ -103,9 +103,34 @@ def score_dataset(csv_path, polygon_path, max_frames=150):
     return float(np.mean(ades) + np.mean(fdes) + ROTATION_PENALTY_WEIGHT * avg_flips)
 
 
+_POOL_DATASETS = None
+_POOL_FRAMES = 150
+
+
+def _score_index(i):
+    c, p = _POOL_DATASETS[i]
+    return score_dataset(c, p, max_frames=_POOL_FRAMES)
+
+
 def score_all(datasets, max_frames=150):
-    """Mean score over all datasets."""
-    scores = [score_dataset(c, p, max_frames=max_frames) for c, p in datasets]
+    """Mean score over all datasets.
+
+    Datasets are scored in parallel, one process each (HTC_CAL_WORKERS, default: one per CPU).
+    A fresh fork pool per call means every worker inherits the parameters that
+    param_space.apply() just wrote onto the live modules; scoring is deterministic, so the
+    result is identical to the serial loop.
+    """
+    global _POOL_DATASETS, _POOL_FRAMES
+    workers = min(len(datasets), int(os.environ.get("HTC_CAL_WORKERS", os.cpu_count() or 1)))
+    if workers > 1:
+        import multiprocessing as mp
+        _POOL_DATASETS, _POOL_FRAMES = datasets, max_frames
+        for c, _ in datasets:          # load CSVs once in the parent; forked workers share them
+            _cached_loader(c)
+        with mp.get_context("fork").Pool(workers) as pool:
+            scores = pool.map(_score_index, range(len(datasets)))
+    else:
+        scores = [score_dataset(c, p, max_frames=max_frames) for c, p in datasets]
     scores = [s for s in scores if np.isfinite(s)]
     if not scores:
         return float("inf")

@@ -1,3 +1,7 @@
+# WARNING (Dec 2026 audit): every number in these slide cards is a hard-coded literal
+# (+73.3% throughput, +4.2 s earlier green, 68-75% dead-time elimination, 0 collisions, ...)
+# that the corrected benchmark does NOT support. Do not publish these assets; rebuild them
+# from results/logs/benchmark/benchmark_summary.json. main.py --demo no longer runs this.
 """
 experiments/generate_presentation_assets.py — Generates 16:9 Presentation Slide Cards & Interactive HTML Deck.
 

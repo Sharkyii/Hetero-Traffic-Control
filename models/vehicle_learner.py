@@ -97,10 +97,13 @@ class VehicleOnlineLearner:
 
     def register_vehicle(self, veh_id: int, veh_class: str,
                           length_px: float = 40.0, width_px: float = 20.0,
-                          v_entry: float = 0.0, meters_per_pixel: float = 0.0909) -> Dict[str, float]:
+                          v_entry: float = 0.0, meters_per_pixel: float = 0.0909,
+                          v_entry_m_s: Optional[float] = None) -> Dict[str, float]:
+        """v_entry is in pixel units; pass v_entry_m_s instead when the speed is already in m/s."""
         length_m = length_px * meters_per_pixel
         width_m = width_px * meters_per_pixel
-        v_entry_m_s = v_entry * meters_per_pixel
+        if v_entry_m_s is None:
+            v_entry_m_s = v_entry * meters_per_pixel
 
         state = VehicleParameterState(veh_id, veh_class, length_m, width_m, v_entry_m_s)
         self.vehicles[veh_id] = state

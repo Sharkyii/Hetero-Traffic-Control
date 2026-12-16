@@ -57,8 +57,8 @@ def test_online_turning_ratio_estimation():
     """Verify that dynamic online EMA updates turning movement proportions."""
     ctrl = HeterogeneousMaxPressureController(turning_learning_rate=0.20)
 
-    # Initially dominant straight (Exit 1 for Entry 2)
-    assert ctrl.R_hat[2][1] == 0.70
+    # Initially dominant straight (Exit 5 for Entry 2, the dominant real movement)
+    assert ctrl.R_hat[2][5] == 0.70
 
     # Discharge 20 vehicles all turning into Exit 3 (left turn)
     for _ in range(20):

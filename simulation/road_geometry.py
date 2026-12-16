@@ -20,11 +20,11 @@ from types import SimpleNamespace
 
 from simulation.config import (
     METERS_PER_PIXEL, PIXELS_PER_METER, DT, FPS,
-    VEHICLE_PARAMS, STOP_BUFFER_METERS,
+    VEHICLE_PARAMS, STOP_BUFFER_METERS, desired_speed_mps,
 )
+import models.idm as idm_mod
 from models.idm import (
     compute_idm_acceleration, find_crossing_threat, _idm_acceleration,
-    IDM_A, IDM_B, IDM_T, IDM_S0,
 )
 from models.potential_fields import compute_all_forces
 
@@ -37,6 +37,7 @@ BASE_GUIDANCE_MAG = 150.0     # forward guidance force magnitude (N)
 
 # Solenoidal Yield Parameters
 YIELD_RADIUS = 3.5            # metres - crossing-conflict detection radius
+YIELD_LATERAL_MARGIN_M = 0.5  # metres - lateral clearance margin for the yield corridor
 MIN_TRANSIT_SPEED = 0.3       # m/s - ribbon crawl floor
 DEFLECT_GAIN = 0.45           # lateral steering nudge magnitude
 
@@ -119,7 +120,10 @@ def make_car(tid: int, sx: float, sy: float, iv: Tuple[float, float], v_desired:
         width_px=float(width_px),
         length_m=lm,
         width_m=wm,
-        radius=0.5 * lm,
+        # Collision circle sized by width: a length-sized circle (about 2 m for a car) made
+        # side-by-side lane-free traffic impossible. Longitudinal spacing comes from the
+        # length-based bumper gaps in IDM / transit car-following instead.
+        radius=0.5 * wm,
         v_desired=float(v_desired),
         active=True,
         state='entry',
@@ -254,6 +258,31 @@ def _clip_movement_for_collision(pos0: np.ndarray, delta: np.ndarray, radius: fl
     return max(t_max, 0.0)
 
 
+def _slide_move(pos0: np.ndarray, delta: np.ndarray, radius: float, others: list) -> np.ndarray:
+    """
+    Swept-circle move that slides along a vehicle it touches instead of stopping dead:
+    move up to contact, then spend the rest of the step on the component of the motion
+    tangent to the contact (one bounce). A hard stop at first contact froze vehicles that
+    only grazed a neighbour, which in lane-free traffic gridlocked the junction box.
+    Returns the displacement to apply.
+    """
+    t = _clip_movement_for_collision(pos0, delta, radius, others)
+    if t >= 1.0:
+        return delta
+    p1 = pos0 + delta * t
+    # contact normal: nearest other at the contact point
+    hit = min(others, key=lambda o: float(np.linalg.norm(p1 - o[0])) - o[1])
+    n = p1 - hit[0]
+    nn = float(np.linalg.norm(n))
+    if nn < 1e-9:
+        return delta * t
+    n /= nn
+    rest = delta * (1.0 - t)
+    rest = rest - min(0.0, float(np.dot(rest, n))) * n   # drop the part pushing into it
+    t2 = _clip_movement_for_collision(p1, rest, radius, others)
+    return delta * t + rest * t2
+
+
 def sim_step(car, dt: float = 0.25):
     """Advances vehicle kinematic state by dt seconds."""
     spd = float(np.linalg.norm(car.vel))
@@ -335,6 +364,64 @@ def start_transit(car, destination_road: int, entrance_point_m: np.ndarray,
     car.current_road = None
 
 
+def start_slip_transit(car, destination_road: int, slip_path_m: list, cfg: dict, sim_frame: int = 0):
+    """
+    Starts a slip-road movement (free left turn / same-arm turn) that never enters the
+    junction box. Like a box crossing, the vehicle only knows its exit lane: the path is a
+    cubic Bezier from its current position and heading to the point where the real driver
+    entered the exit road (+3 m along the exit), leaving tangent to the exit road. The real
+    recorded path is used only to locate that exit point. Slip-road vehicles do not interact
+    with box traffic (separate carriageway); see _same_space().
+    """
+    p0 = car.pos.copy()
+    entry_dir = cfg[car.current_road]["direction"]
+    exit_dir = cfg[destination_road]["direction"]
+    exit_poly = cfg[destination_road]["polygon_m"]
+    pts = [np.asarray(p, dtype=float) for p in slip_path_m] or [p0 + entry_dir * 5.0]
+    exit_pt = next((p for p in pts if is_point_in_polygon(tuple(p), exit_poly)), pts[-1])
+    p3 = exit_pt + exit_dir * 3.0
+    d = float(np.linalg.norm(p3 - p0)) * 0.5
+    p1 = p0 + entry_dir * d
+    p2 = p3 - exit_dir * d
+    t = np.linspace(0.0, 1.0, 40)[:, None]
+    path = (1 - t) ** 3 * p0 + 3 * (1 - t) ** 2 * t * p1 + 3 * (1 - t) * t ** 2 * p2 + t ** 3 * p3
+
+    car.transit_path = path
+    car.transit_path_idx = 0
+    car.transit_s = 0.5
+    target = path[1] - car.pos
+    n = float(np.linalg.norm(target))
+    car.target_dir = (target / n) if n > 1e-6 else cfg[car.current_road]["direction"].copy()
+    car.transit_entry_frame = sim_frame
+    car._priority_vs = {}
+    car.state = 'transit'
+    car.in_transit = True
+    car.origin_road = car.current_road
+    car.dest_road = destination_road
+    car.current_road = None
+
+
+def _corridor_gap(car, other, heading):
+    """
+    Is `other` in the strip `car` is about to drive through (ahead along `heading`,
+    laterally within both half-widths plus a margin, within YIELD_RADIUS of bumper
+    contact)? Returns (in_corridor, bumper_gap_m).
+    """
+    to_other = other.pos - car.pos
+    fwd = float(np.dot(to_other, heading))
+    lat = abs(float(to_other[0] * heading[1] - to_other[1] * heading[0]))
+    half_len = 0.5 * getattr(car, "length_m", 2.0 * car.radius)
+    other_half_w = 0.5 * getattr(other, "width_m", 2.0 * other.radius)
+    corridor = 0.5 * getattr(car, "width_m", 2.0 * car.radius) + other_half_w + YIELD_LATERAL_MARGIN_M
+    gap = fwd - half_len - other_half_w
+    return (0.0 < fwd < YIELD_RADIUS + half_len + other_half_w) and lat < corridor, gap
+
+
+def _same_space(a, b) -> bool:
+    """Box traffic and slip-road traffic use different pavement and never interact."""
+    return getattr(a, "free_turn", False) == getattr(b, "free_turn", False)
+
+
 def has_priority(car, other) -> bool:
     """
     Evaluates right-of-way between two vehicles traversing the conflict area.
@@ -409,19 +496,20 @@ def step_transit(transit_cars: list, middle_boundaries: list, forces_enabled: di
 
         # 2. Longitudinal Speed Regulation
         v = float(np.linalg.norm(car.vel))
-        v0 = float(getattr(car, 'v_desired', 15)) * METERS_PER_PIXEL
+        v0 = desired_speed_mps(car)
 
         free_road = (v / (v0 + 1e-9)) ** 4
-        a_idm = IDM_A * (1.0 - free_road)
+        a_idm = idm_mod.IDM_A * (1.0 - free_road)  # live (calibrated) value, read per call
         new_speed = float(np.clip(v + a_idm * dt, 0.0, v0))
 
         yield_ceiling = v0
+        car._blocked_by = []  # (reason, vehicle) pairs that limited speed this tick (diagnostics)
         all_peers = list(transit_cars)
         if ghost_leaders:
             all_peers.extend(ghost_leaders)
 
         for other in all_peers:
-            if other is car:
+            if other is car or not _same_space(car, other):
                 continue
             to_other = other.pos - car.pos
             dist = float(np.linalg.norm(to_other))
@@ -437,10 +525,11 @@ def step_transit(transit_cars: list, middle_boundaries: list, forces_enabled: di
                     lat_dist = float(np.linalg.norm(to_other - forward_proj * car.target_dir))
                     s_diff = abs(getattr(car, 'transit_s', 0.5) - getattr(other, 'transit_s', 0.5))
                     if lat_dist < 1.6 and s_diff < 0.25:
-                        g = dist - (car.radius + other.radius)
+                        g = dist - 0.5 * (getattr(car, 'length_m', 2 * car.radius) + getattr(other, 'length_m', 2 * other.radius))
                         closing = v - float(np.linalg.norm(other.vel))
                         a_follow = _idm_acceleration(v, v0, g, closing)
                         new_speed = float(np.clip(v + a_follow * dt, 0.0, v0))
+                        car._blocked_by.append(('follow', other))
                         if g > 0.8:
                             new_speed = max(new_speed, min(1.2, v0))
                         elif g > 0.4:
@@ -453,11 +542,28 @@ def step_transit(transit_cars: list, middle_boundaries: list, forces_enabled: di
 
             # Case B: Different destination -> Solenoidal Yield
             else:
-                if dist < YIELD_RADIUS and not has_priority(car, other):
-                    g_cross = dist - (car.radius + other.radius)
+                # Yield only to a vehicle that is physically in the corridor this car is
+                # about to drive through: ahead along the path tangent and laterally
+                # within both half-widths plus a margin. The old test (any vehicle within
+                # 3.5 m, gap from length-sized circles) stopped cars for vehicles beside
+                # or behind them, and the stopped yielder then blocked the priority
+                # vehicle, which deadlocked the box (~70% of stopped time in transit).
+                my_heading = np.array([math.cos(car.theta), math.sin(car.theta)])
+                in_corridor, g_cross = _corridor_gap(car, other, my_heading)
+                # Whoever is physically in front goes first. If this car already sits in
+                # the other's path, waiting for the other freezes both (the other's
+                # collision clip cannot drive through this car), so this car proceeds
+                # even without priority. This was the root of ~58% of box blockages.
+                other_heading = np.array([math.cos(other.theta), math.sin(other.theta)])
+                blocking_other, _ = _corridor_gap(other, car, other_heading)
+                must_yield = in_corridor and not has_priority(car, other)
+                if must_yield and blocking_other:
+                    must_yield = False
+                if must_yield:
                     proximity_factor = max(0.0, g_cross / YIELD_RADIUS)
                     v_yield = max(v0 * proximity_factor, 0.0)
                     yield_ceiling = min(yield_ceiling, v_yield)
+                    car._blocked_by.append(('yield', other))
                     new_speed = min(new_speed, v_yield)
 
                     repulse_dir = car.pos - other.pos
@@ -490,7 +596,7 @@ def step_transit(transit_cars: list, middle_boundaries: list, forces_enabled: di
         car.repulsion_range = max(orig_rng, 1.2)
 
         clear_forces(car)
-        compute_all_forces(car, [c for c in transit_cars if c is not car],
+        compute_all_forces(car, [c for c in transit_cars if c is not car and _same_space(car, c)],
                            boundaries, forces_enabled,
                            red_light=False, road_direction=car.target_dir)
 
@@ -506,7 +612,7 @@ def step_transit(transit_cars: list, middle_boundaries: list, forces_enabled: di
 
     move_snapshot = [(c, c.pos.copy(), c.radius) for c in transit_cars]
     for car in transit_cars:
-        others = [(pos, r) for c2, pos, r in move_snapshot if c2 is not car]
+        others = [(pos, r) for c2, pos, r in move_snapshot if c2 is not car and _same_space(car, c2)]
         spd = float(np.linalg.norm(car.vel))
         if spd > 1e-4:
             desired_angle = math.atan2(car.target_dir[1], car.target_dir[0])
@@ -515,13 +621,13 @@ def step_transit(transit_cars: list, middle_boundaries: list, forces_enabled: di
             car.theta += w
 
         delta = np.array([spd * math.cos(car.theta), spd * math.sin(car.theta)]) * dt
-        t = _clip_movement_for_collision(car.pos, delta, car.radius, others)
-        car.pos += delta * t
+        car.pos += _slide_move(car.pos, delta, car.radius, others)
         car.vel = np.array([spd * math.cos(car.theta), spd * math.sin(car.theta)])
         if boundaries:
             _clamp_to_boundary(car, boundaries)
 
-    _resolve_collision_positions(transit_cars)
+    for space in (True, False):  # slip-road and box traffic never touch
+        _resolve_collision_positions([c for c in transit_cars if getattr(c, "free_turn", False) == space])
 
 
 def check_arrival(car, dest_polygon_m: List[Tuple[float, float]], offset: Optional[Tuple[float, float]] = None) -> bool:

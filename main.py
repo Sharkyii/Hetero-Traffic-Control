@@ -24,27 +24,42 @@ def run_interactive_simulation(args):
 def run_evaluation(args):
     """Executes headless comparative evaluation of Model 1 vs Model 2 on a single flight."""
     source = args.flight or "flight_dji0003_13_5"
-    frames = str(args.frames or 500)
     profile = os.path.join(ROOT_DIR, "calibration", "profiles", "universal_profile.json")
     cmd = [
         sys.executable,
         os.path.join(ROOT_DIR, "experiments", "evaluate_flight.py"),
         "--source", source,
-        "--frames", frames,
         "--profile", profile
     ]
+    if args.frames:
+        cmd += ["--frames", str(args.frames)]
     subprocess.run(cmd)
 
 
 def run_benchmark(args):
-    """Runs the parallel multi-core Monte Carlo benchmark campaign across all flights."""
-    seeds = str(args.seeds or 10)
+    """Runs every model variant on every flight in parallel (deterministic: one run each)."""
     workers = str(args.workers or 16)
     cmd = [
         sys.executable,
         os.path.join(ROOT_DIR, "experiments", "run_monte_carlo.py"),
-        "--seeds", seeds,
         "--workers", workers
+    ]
+    if args.frames:
+        cmd += ["--frames", str(args.frames)]
+    subprocess.run(cmd)
+
+
+def run_calibration(args):
+    """Re-fits the global IDM + force parameters against the drone approach segments."""
+    if not args.segments:
+        sys.exit("--calibrate needs --segments <folder with flight_*/road_*/polygon_points.json>")
+    cmd = [
+        sys.executable,
+        os.path.join(ROOT_DIR, "calibration", "force_optimizer.py"),
+        "--root", os.path.abspath(args.segments),
+        "--source", "all",
+        "--trials", str(args.trials),
+        "--out", "calibration/profiles/universal_profile.json",
     ]
     subprocess.run(cmd)
 
@@ -63,13 +78,17 @@ def run_tests(args):
 
 
 def run_demo(args):
-    """Renders side-by-side comparison video clips and presentation slide assets."""
-    from experiments.generate_presentation_assets import main as assets_main
-    from experiments.render_comparisons import main as render_main
-    print("\n--- [1/2] Generating Presentation Slide Cards & HTML Deck ---")
-    assets_main()
-    print("\n--- [2/2] Rendering Side-by-Side Comparison Videos & GIFs ---")
-    render_main()
+    """Renders the side-by-side comparison videos (every number is live from the simulation).
+
+    The presentation slide cards (experiments/generate_presentation_assets.py) are NOT
+    regenerated: every number in them is a hard-coded literal (e.g. +73.3% throughput,
+    +4.2 s earlier green, 0 collisions) that the corrected benchmark does not support.
+    Rebuild them from results/logs/benchmark/benchmark_summary.json before using them.
+    """
+    print("\n--- Rendering side-by-side comparison videos & GIFs (needs pygame + imageio) ---")
+    subprocess.run([sys.executable, os.path.join(ROOT_DIR, "experiments", "render_comparisons.py"), "--clip", "all"])
+    print("\nPresentation slide cards skipped: their numbers are hard-coded and not supported by "
+          "the benchmark (see experiments/generate_presentation_assets.py).")
 
 
 def main():
@@ -79,8 +98,9 @@ def main():
         epilog="""
 Examples:
   python main.py --sim --flight flight_dji0003_13_5
-  python main.py --eval --flight flight_dji0003_13_5 --frames 500
-  python main.py --benchmark --seeds 10 --workers 16
+  python main.py --calibrate --segments ../Traffic-Modelling-/new_sim/segments_new_versions --trials 50
+  python main.py --eval --flight flight_dji0003_13_5
+  python main.py --benchmark --workers 16
   python main.py --figures
   python main.py --demo
   python main.py --test
@@ -89,15 +109,17 @@ Examples:
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--sim", action="store_true", help="Launch interactive Pygame visual simulator")
     group.add_argument("--eval", action="store_true", help="Run head-to-head dual model evaluation")
-    group.add_argument("--benchmark", action="store_true", help="Run parallel Monte Carlo benchmark suite")
+    group.add_argument("--benchmark", action="store_true", help="Run all models on all flights in parallel")
+    group.add_argument("--calibrate", action="store_true", help="Re-fit calibrated parameters (writes universal_profile.json)")
     group.add_argument("--figures", action="store_true", help="Generate all publication figures")
     group.add_argument("--demo", action="store_true", help="Render comparison videos and presentation assets")
     group.add_argument("--test", action="store_true", help="Execute pytest test suite")
 
     parser.add_argument("--flight", type=str, default="flight_dji0003_13_5",
                         help="Drone flight dataset (e.g. flight_dji0003_13_5, flight_dji0007, flight_dji0005_21_8, flight_dji003_21_8)")
-    parser.add_argument("--frames", type=int, default=500, help="Simulation duration in frames (default: 500)")
-    parser.add_argument("--seeds", type=int, default=10, help="Number of random seeds for benchmark (default: 10)")
+    parser.add_argument("--frames", type=int, default=None, help="Simulation duration in frames (default: whole recording)")
+    parser.add_argument("--segments", type=str, default=None, help="Calibration segment folder (for --calibrate)")
+    parser.add_argument("--trials", type=int, default=50, help="Calibration optimisation trials (default: 50)")
     parser.add_argument("--workers", type=int, default=16, help="Parallel worker processes for benchmark (default: 16)")
 
     args = parser.parse_args()
@@ -108,6 +130,8 @@ Examples:
         run_evaluation(args)
     elif args.benchmark:
         run_benchmark(args)
+    elif args.calibrate:
+        run_calibration(args)
     elif args.figures:
         run_figures(args)
     elif args.demo:

@@ -21,7 +21,7 @@ sys.path.insert(0, ROOT_DIR)
 from simulation.config import (
     PIXELS_PER_METER, METERS_PER_PIXEL, DT, FPS,
     VEHICLE_PARAMS, FORCES_ENABLED, STOP_BUFFER_METERS,
-    ENTRY_ROADS, EXIT_ROADS, WIDTH, HEIGHT,
+    ENTRY_ROADS, EXIT_ROADS, WIDTH, HEIGHT, px_per_frame_to_mps,
 )
 from controllers.signal_schedule import is_green
 from simulation.data_loader import DataLoader
@@ -124,9 +124,15 @@ def run_simulation(csv_path: str, polygon_path: str, start_frame: Optional[int] 
                 continue
             v_class = "small" if raw["w"] * raw["h"] < 300 else ("large" if raw["w"] * raw["h"] > 600 else "medium")
             vp = VEHICLE_PARAMS[v_class]
-            iv = (raw.get("vx", 0.0) * METERS_PER_PIXEL, raw.get("vy", 0.0) * METERS_PER_PIXEL)
+            # Start at the observed speed along the road (robust_speed is px/frame) and use the
+            # class desired speed as IDM v0, same as the junction simulator. Previously the
+            # loader had no vx/vy, so every car started at 0 m/s, and v0 was set to the car's
+            # first observed speed, so a car first seen stopped could never move.
+            v0_mps = px_per_frame_to_mps(vp["desired_speed"])
+            init_spd = float(np.clip(px_per_frame_to_mps(raw.get("speed", 0.0)), 0.0, v0_mps))
+            iv = tuple(np.asarray(road_dir, dtype=float) * init_spd)
             car = make_car(tid, raw["x"], raw["y"], iv,
-                           raw.get("speed", 15.0), raw["w"], raw["h"],
+                           vp["desired_speed"], raw["w"], raw["h"],
                            sim_offset_x, sim_offset_y, road_dir, vp=vp)
             car.trajectory = []
             cars.append(car)

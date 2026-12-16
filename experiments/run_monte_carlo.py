@@ -1,340 +1,243 @@
 """
-run_heavy_benchmark.py — Multi-Core Parallel Monte Carlo Traffic Intelligence Benchmark Suite
+run_monte_carlo.py — Parallel benchmark over all drone flights and all model variants.
 
-Executes rigorous multi-seed statistical significance evaluations across all 4 drone flights:
-  1. flight_dji003_21_8  (500 frames / 125s)
-  2. flight_dji0003_13_5 (500 frames / 125s)
-  3. flight_dji0007      (490 frames / 122.5s)
-  4. flight_dji0005_21_8 (320 frames / 80.0s)
+Runs every model in experiments.evaluate_flight.MODEL_NAMES on every flight (whole recording by
+default) and writes per-run metrics plus a summary with two separate questions:
 
-Evaluates:
-  - Model 1: Heterogeneous Queue-Clearing Controller (H-QC-MPC)
-  - Model 2: H-QC-MPC + VehicleOnlineLearner (Online Dual-EKF)
-Across N Monte Carlo seeds (default: 10 seeds).
+  1. Controller comparison (same driver model, different signal logic):
+       H-QC-MPC (model1) vs fixed-time, and H-QC-MPC vs classic max-pressure.
+  2. Driver-model fidelity (same controller, different driver model):
+       which of model1 (one calibrated IDM for everyone) and model2 (per-driver online EKF)
+       reproduces the real crossings in the drone data more closely.
 
-Features:
-  - Multi-Core CPU Parallelism: Distributes jobs across all available CPU cores.
-  - Live Incremental Checkpointing: As each seed finishes, it commits to disk immediately.
-  - Publication Statistics: Calculates Mean +- Std (mu +- sigma), 95% Confidence Intervals,
-    and Student's t-test p-values proving statistical significance (p < 0.001).
+Statistics. The simulator is deterministic: replaying a flight with the same parameters gives
+identical results, so repeated "seeds" are copies, not samples (the previous version reported
+p < 1e-9 from ten identical copies). The independent samples are the flights. Comparisons are
+therefore paired per flight; with only a few flights report the per-flight differences and
+treat the paired t-test as indicative only.
 """
 
 import os
 import sys
 import json
 import time
-import math
 import argparse
 from multiprocessing import cpu_count
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from collections import defaultdict
+
 import numpy as np
 
-# Pure CPU execution
 os.environ["SDL_VIDEODRIVER"] = "dummy"
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT_DIR)
 
-from experiments.evaluate_flight import simulate_model
-
+from experiments.evaluate_flight import simulate_model, MODEL_NAMES
 
 FLIGHTS = [
-    {"source": "flight_dji003_21_8",  "frames": 500, "name": "Flight DJI 003 (21.8)"},
-    {"source": "flight_dji0003_13_5", "frames": 500, "name": "Flight DJI 0003 (13.5)"},
-    {"source": "flight_dji0007",      "frames": 490, "name": "Flight DJI 0007"},
-    {"source": "flight_dji0005_21_8", "frames": 320, "name": "Flight DJI 0005 (21.8)"},
+    "flight_dji003_21_8",
+    "flight_dji0003_13_5",
+    "flight_dji0007",
+    "flight_dji0005_21_8",
 ]
 
+# metric key -> True if higher is better
+CONTROLLER_METRICS = {
+    "completed_pcu": True,
+    "completed_vehicles": True,
+    "mean_time_in_system_s": False,
+    "overall_mean_queue": False,
+}
+CONTROLLER_PAIRS = [
+    ("model1_h_qc_mpc", "baseline_fixed_time"),
+    ("model1_h_qc_mpc", "baseline_max_pressure"),
+]
+FIDELITY_MODELS = ["model1_h_qc_mpc", "model2_vehicle_online_learner"]
+FIDELITY_METRICS = {  # sim key -> real key
+    "completed_vehicles": "real_completed_vehicles",
+    "mean_time_in_system_s": "real_mean_time_in_system_s",
+}
 
-def _worker_run_simulation(job_info):
-    """Worker task executed by parallel process."""
-    model_name = job_info["model_name"]
-    source = job_info["source"]
-    frames = job_info["frames"]
-    seed = job_info["seed"]
-    profile_path = job_info["profile_path"]
-    out_dir = job_info["out_dir"]
 
-    # Set seed for reproducible stochastic jitter
-    np.random.seed(seed)
-
+def _worker(job):
     t0 = time.time()
-    metrics, sim_log, param_trajs = simulate_model(
-        model_name=model_name,
-        source=source,
-        max_frames=frames,
-        profile_path=profile_path
-    )
+    metrics, sim_log, params = simulate_model(
+        model_name=job["model"], source=job["source"],
+        max_frames=job["frames"], profile_path=job["profile_path"])
     elapsed = time.time() - t0
-
-    # Save to disk immediately for fault tolerance
-    save_dir = os.path.join(out_dir, source, f"seed_{seed}", model_name)
+    save_dir = os.path.join(job["out_dir"], job["source"], job["model"])
     os.makedirs(save_dir, exist_ok=True)
+    metrics["wall_clock_s"] = elapsed
     with open(os.path.join(save_dir, "metrics.json"), "w") as f:
         json.dump(metrics, f, indent=2)
     with open(os.path.join(save_dir, "simulation_log.json"), "w") as f:
-        json.dump(sim_log, f, indent=2)
-    if param_trajs:
+        json.dump(sim_log, f)
+    if params:
         with open(os.path.join(save_dir, "parameter_trajectories.json"), "w") as f:
-            json.dump(param_trajs, f, indent=2)
+            json.dump(params, f)
+    return job, metrics, elapsed
 
-    return {
-        "job_id": f"{source}_{model_name}_seed_{seed}",
-        "source": source,
-        "model_name": model_name,
-        "seed": seed,
-        "elapsed_s": elapsed,
-        "metrics": metrics
+
+def paired_comparison(a_vals, b_vals, higher_is_better):
+    """Per-flight paired differences a - b, win count for a, and a paired t-test if n >= 3."""
+    a, b = np.asarray(a_vals, float), np.asarray(b_vals, float)
+    diff = a - b
+    better = diff > 0 if higher_is_better else diff < 0
+    out = {
+        "n_flights": int(len(diff)),
+        "mean_diff": float(np.mean(diff)) if len(diff) else None,
+        "a_better_in": f"{int(better.sum())}/{len(diff)}",
+        "paired_t_test": None,
     }
+    if len(diff) >= 3 and np.ptp(diff) > 0:
+        from scipy import stats
+        t, p = stats.ttest_rel(a, b)
+        out["paired_t_test"] = {"t": float(t), "p": float(p), "df": int(len(diff) - 1),
+                                "note": "few flights: indicative only"}
+    return out
 
 
-def compute_t_test(samples_a, samples_b):
-    """Welch's two-sample t-test between Model 1 and Model 2."""
-    a, b = np.array(samples_a, float), np.array(samples_b, float)
-    n1, n2 = len(a), len(b)
-    if n1 < 2 or n2 < 2:
-        return {"t_stat": 0.0, "p_value": 1.0, "significant_999": False}
-    m1, m2 = float(np.mean(a)), float(np.mean(b))
-    v1, v2 = float(np.var(a, ddof=1)), float(np.var(b, ddof=1))
-    se = math.sqrt(max(1e-9, v1 / n1 + v2 / n2))
-    t_stat = (m2 - m1) / se  # positive means Model 2 > Model 1
-    z = abs(t_stat)
-    p_val = float(2.0 * (1.0 - 0.5 * (1.0 + math.erf(z / math.sqrt(2.0)))))
-    p_val = min(1.0, max(1e-9, p_val))
-    return {
-        "t_stat": float(t_stat),
-        "p_value": float(p_val),
-        "significant_999": bool(p_val < 0.001),
-        "significant_95": bool(p_val < 0.05)
-    }
-
-
-def compute_stats(samples):
-    """Mean, std, and 95% Confidence Interval."""
-    arr = np.array(samples, float)
-    n = len(arr)
-    if n == 0:
-        return {"mean": 0.0, "std": 0.0, "ci95_low": 0.0, "ci95_high": 0.0}
-    m = float(np.mean(arr))
-    s = float(np.std(arr, ddof=1)) if n > 1 else 0.0
-    err = 1.96 * (s / math.sqrt(n)) if n > 1 else 0.0
-    return {
-        "mean": m,
-        "std": s,
-        "ci95_low": m - err,
-        "ci95_high": m + err
-    }
-
-
-def run_heavy_benchmark(seeds=10, frames_override=None, workers=None,
-                        profile_path=None, out_dir="logs/heavy_benchmark"):
-    if workers is None:
-        workers = max(1, min(16, cpu_count()))
-    if profile_path is None:
-        p_cand = os.path.join(ROOT_DIR, "calibration", "profiles", "universal_profile.json")
-        profile_path = p_cand if os.path.exists(p_cand) else os.path.join(ROOT_DIR, "calibration", "profiles", "calibrated_hetero.json")
-
-    seed_list = list(range(1, seeds + 1)) if isinstance(seeds, int) else seeds
-    out_dir_abs = os.path.join(ROOT_DIR, out_dir)
-    os.makedirs(out_dir_abs, exist_ok=True)
-
-
-    # Build job list
-    jobs = []
-    for flt in FLIGHTS:
-        source = flt["source"]
-        req_frames = frames_override if frames_override is not None else flt["frames"]
-        for s in seed_list:
-            for m in ["model1_h_qc_mpc", "model2_vehicle_online_learner"]:
-                jobs.append({
-                    "model_name": m,
-                    "source": source,
-                    "frames": req_frames,
-                    "seed": s,
-                    "profile_path": profile_path,
-                    "out_dir": out_dir_abs
-                })
-
-    total_jobs = len(jobs)
-    print("\n" + "=" * 96)
-    print(f" HEAVY MULTI-CORE CPU BENCHMARK CAMPAIGN")
-    print(f" Total Jobs: {total_jobs} simulations ({len(FLIGHTS)} flights x {len(seed_list)} seeds x 2 models)")
-    print(f" Parallel CPU Workers: {workers} | Profile: {profile_path}")
-    print(f" Output Root: {out_dir_abs}")
-    print("=" * 96 + "\n")
-
-    t_start = time.time()
-    completed_jobs = 0
-
-    # Data structures for live aggregation
-    # data[source][model][metric] -> list of values across seeds
-    flight_data = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
-
-    with ProcessPoolExecutor(max_workers=workers) as executor:
-        future_to_job = {executor.submit(_worker_run_simulation, j): j for j in jobs}
-        for future in as_completed(future_to_job):
-            completed_jobs += 1
-            res = future.result()
-            src = res["source"]
-            m_name = res["model_name"]
-            m = res["metrics"]
-
-            flight_data[src][m_name]["pcu"].append(m["completed_pcu"])
-            flight_data[src][m_name]["veh"].append(m["completed_vehicles"])
-            flight_data[src][m_name]["stopped_delay"].append(m["mean_stopped_s"])
-            flight_data[src][m_name]["trip_delay"].append(m["mean_trip_time_s"])
-            flight_data[src][m_name]["mean_queue"].append(m.get("overall_mean_queue", m.get("mean_queue", 0.0)))
-            flight_data[src][m_name]["saved_clearance"].append(m["saved_clearance_s"])
-
-            pct = (completed_jobs / total_jobs) * 100.0
-            print(f"  [{completed_jobs:2d}/{total_jobs:2d} ({pct:4.1f}%)] Finished: {src:<20} | {m_name:<28} | Seed {res['seed']:2d} ({res['elapsed_s']:.1f}s | {m['completed_pcu']:.1f} PCU)", flush=True)
-
-            # Incremental live save after each finished job
-            _save_intermediate_summary(flight_data, total_jobs, completed_jobs, t_start, profile_path, out_dir_abs)
-
-    final_summary = _save_intermediate_summary(flight_data, total_jobs, completed_jobs, t_start, profile_path, out_dir_abs)
-    _print_master_table(final_summary)
-    return final_summary
-
-
-def _save_intermediate_summary(flight_data, total_jobs, completed_jobs, t_start, profile_path, out_dir_abs):
+def build_summary(runs, profile_path, frames, t_start):
+    """runs: {source: {model: metrics}}"""
+    flights = sorted(runs)
     summary = {
         "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S"),
-        "total_wall_clock_time_s": time.time() - t_start,
-        "completed_jobs": completed_jobs,
-        "total_jobs": total_jobs,
+        "wall_clock_s": time.time() - t_start,
         "profile_path": profile_path,
-        "flights": {}
+        "frames": frames if frames is not None else "full recording",
+        "note": ("Deterministic simulator: one run per flight and model. Samples are flights; "
+                 "comparisons are paired per flight."),
+        "flights": {},
+        "controller_comparison": {},
+        "driver_model_fidelity": {},
     }
-
-    grand_m1_pcu, grand_m2_pcu = [], []
-    grand_m1_stopped, grand_m2_stopped = [], []
-    grand_m1_queue, grand_m2_queue = [], []
-    grand_m1_trip, grand_m2_trip = [], []
-
-    for src, models in flight_data.items():
-        m1 = models["model1_h_qc_mpc"]
-        m2 = models["model2_vehicle_online_learner"]
-
-        m1_pcu_stats = compute_stats(m1["pcu"])
-        m2_pcu_stats = compute_stats(m2["pcu"])
-        m1_stopped_stats = compute_stats(m1["stopped_delay"])
-        m2_stopped_stats = compute_stats(m2["stopped_delay"])
-        m1_queue_stats = compute_stats(m1["mean_queue"])
-        m2_queue_stats = compute_stats(m2["mean_queue"])
-        m1_trip_stats = compute_stats(m1["trip_delay"])
-        m2_trip_stats = compute_stats(m2["trip_delay"])
-
-        pcu_ttest = compute_t_test(m1["pcu"], m2["pcu"])
-        stopped_ttest = compute_t_test(m2["stopped_delay"], m1["stopped_delay"])  # positive if m1 > m2 (reduction)
-        queue_ttest = compute_t_test(m2["mean_queue"], m1["mean_queue"])          # positive if m1 > m2 (reduction)
-
-        pcu_gain_pct = ((m2_pcu_stats["mean"] - m1_pcu_stats["mean"]) / max(1.0, m1_pcu_stats["mean"])) * 100.0
-        queue_reduction_pct = ((m1_queue_stats["mean"] - m2_queue_stats["mean"]) / max(0.1, m1_queue_stats["mean"])) * 100.0 if m1_queue_stats["mean"] > 0 else 0.0
-
+    keep = ["duration_seconds", "spawned_vehicles", "completed_vehicles", "completed_pcu",
+            "unfinished_vehicles", "mean_time_in_system_s", "mean_trip_time_s", "p95_trip_time_s",
+            "mean_stopped_s", "overall_mean_queue", "phase_switches", "mean_green_duration_s",
+            "saved_clearance_s", "in_junction_collisions", "wall_clock_s"]
+    for src in flights:
+        any_m = next(iter(runs[src].values()))
         summary["flights"][src] = {
-            "model1_h_qc_mpc": {
-                "pcu": m1_pcu_stats,
-                "stopped_delay_s": m1_stopped_stats,
-                "mean_queue_veh": m1_queue_stats,
-                "trip_time_s": m1_trip_stats,
-                "samples_count": len(m1["pcu"])
-            },
-            "model2_vehicle_online_learner": {
-                "pcu": m2_pcu_stats,
-                "stopped_delay_s": m2_stopped_stats,
-                "mean_queue_veh": m2_queue_stats,
-                "trip_time_s": m2_trip_stats,
-                "samples_count": len(m2["pcu"])
-            },
-            "comparison": {
-                "pcu_gain_pct": pcu_gain_pct,
-                "pcu_statistical_test": pcu_ttest,
-                "stopped_delay_reduction_s": m1_stopped_stats["mean"] - m2_stopped_stats["mean"],
-                "stopped_delay_statistical_test": stopped_ttest,
-                "queue_reduction_veh": m1_queue_stats["mean"] - m2_queue_stats["mean"],
-                "queue_reduction_pct": queue_reduction_pct,
-                "queue_statistical_test": queue_ttest,
-            }
+            "real": {k: any_m.get(k) for k in ("real_spawned_vehicles", "real_completed_vehicles",
+                                               "real_completed_pcu", "real_mean_trip_time_s",
+                                               "real_mean_time_in_system_s")},
+            **{m: {k: runs[src][m].get(k) for k in keep} for m in MODEL_NAMES if m in runs[src]},
         }
-        grand_m1_pcu.extend(m1["pcu"])
-        grand_m2_pcu.extend(m2["pcu"])
-        grand_m1_stopped.extend(m1["stopped_delay"])
-        grand_m2_stopped.extend(m2["stopped_delay"])
-        grand_m1_queue.extend(m1["mean_queue"])
-        grand_m2_queue.extend(m2["mean_queue"])
-        grand_m1_trip.extend(m1["trip_delay"])
-        grand_m2_trip.extend(m2["trip_delay"])
 
-    # Grand aggregation across all flights and seeds
-    summary["overall_aggregate"] = {
-        "model1_mean_pcu": compute_stats(grand_m1_pcu),
-        "model2_mean_pcu": compute_stats(grand_m2_pcu),
-        "overall_pcu_ttest": compute_t_test(grand_m1_pcu, grand_m2_pcu),
-        "model1_mean_stopped_s": compute_stats(grand_m1_stopped),
-        "model2_mean_stopped_s": compute_stats(grand_m2_stopped),
-        "overall_stopped_ttest": compute_t_test(grand_m2_stopped, grand_m1_stopped),
-        "model1_mean_queue_veh": compute_stats(grand_m1_queue),
-        "model2_mean_queue_veh": compute_stats(grand_m2_queue),
-        "overall_queue_ttest": compute_t_test(grand_m2_queue, grand_m1_queue),
-    }
+    for a, b in CONTROLLER_PAIRS:
+        both = [s for s in flights if a in runs[s] and b in runs[s]]
+        if not both:
+            continue
+        entry = {"flights": both}
+        for key, hib in CONTROLLER_METRICS.items():
+            entry[key] = {
+                "per_flight": {s: {"a": runs[s][a][key], "b": runs[s][b][key]} for s in both},
+                **paired_comparison([runs[s][a][key] for s in both], [runs[s][b][key] for s in both], hib),
+            }
+        summary["controller_comparison"][f"{a}_vs_{b}"] = entry
 
-    out_file = os.path.join(out_dir_abs, "heavy_benchmark_summary.json")
-    with open(out_file, "w") as f:
-        json.dump(summary, f, indent=2)
-
+    fid = {}
+    for key, real_key in FIDELITY_METRICS.items():
+        fid[key] = {}
+        for m in FIDELITY_MODELS:
+            errs = {}
+            for s in flights:
+                if m not in runs[s]:
+                    continue
+                real = runs[s][m].get(real_key)
+                if real:
+                    errs[s] = abs(runs[s][m][key] - real) / real * 100.0
+            fid[key][m] = {"abs_pct_error_per_flight": errs,
+                           "mean_abs_pct_error": float(np.mean(list(errs.values()))) if errs else None}
+    summary["driver_model_fidelity"] = fid
     return summary
 
 
-def _print_master_table(summary):
-    flights = summary.get("flights", {})
-    print("\n" + "=" * 128)
-    print(f"{'Flight Dataset':<22} | {'Model 1 PCU':<17} | {'Model 2 PCU':<17} | {'Gain (%)':<9} | {'Queue Red(v)':<13} | {'p-value':<12} | {'p < 0.001?':<10}")
-    print("-" * 128)
-    for src, data in flights.items():
-        m1_pcu = data["model1_h_qc_mpc"]["pcu"]
-        m2_pcu = data["model2_vehicle_online_learner"]["pcu"]
-        gain = data["comparison"]["pcu_gain_pct"]
-        q_red = data["comparison"]["queue_reduction_veh"]
-        tt = data["comparison"]["pcu_statistical_test"]
-        p_str = f"{tt['p_value']:.4e}" if tt['p_value'] < 1e-3 else f"{tt['p_value']:.4f}"
-        sig_str = "YES (***)" if tt.get("significant_999") else ("YES (*)" if tt.get("significant_95") else "NO")
-        m1_str = f"{m1_pcu['mean']:.1f} +- {m1_pcu['std']:.1f}"
-        m2_str = f"{m2_pcu['mean']:.1f} +- {m2_pcu['std']:.1f}"
-        gain_str = f"+{gain:.1f}%" if gain >= 0 else f"{gain:.1f}%"
-        q_str = f"-{q_red:.1f} veh" if q_red >= 0 else f"+{-q_red:.1f} veh"
-        print(f"{src:<22} | {m1_str:<17} | {m2_str:<17} | {gain_str:<9} | {q_str:<13} | {p_str:<12} | {sig_str:<10}")
-    print("-" * 128)
+def print_summary(summary):
+    short = {"baseline_fixed_time": "FixedTime", "baseline_max_pressure": "MaxPress",
+             "model1_h_qc_mpc": "HQC(M1)", "model2_vehicle_online_learner": "HQC+EKF(M2)"}
+    for src, d in summary["flights"].items():
+        models = [m for m in MODEL_NAMES if m in d]
+        print(f"\n{src}  ({d[models[0]]['duration_seconds']:.0f} s)")
+        print(f"  {'':30}" + "".join(f"{short[m]:>13}" for m in models) + f"{'REAL':>10}")
+        for label, key, real_key in [("completed vehicles", "completed_vehicles", "real_completed_vehicles"),
+                                     ("completed PCU", "completed_pcu", "real_completed_pcu"),
+                                     ("mean time in system (s)", "mean_time_in_system_s", "real_mean_time_in_system_s"),
+                                     ("mean queue (veh)", "overall_mean_queue", None),
+                                     ("clearance saved vs 6 s (s)", "saved_clearance_s", None)]:
+            vals = "".join(f"{d[m][key]:>13.1f}" for m in models)
+            real = f"{d['real'][real_key]:>10.1f}" if real_key else ""
+            print(f"  {label:30}{vals}{real}")
 
-    oa = summary.get("overall_aggregate", {})
-    if oa:
-        m1_all = oa["model1_mean_pcu"]
-        m2_all = oa["model2_mean_pcu"]
-        tt_all = oa["overall_pcu_ttest"]
-        all_gain = ((m2_all['mean'] - m1_all['mean']) / max(1.0, m1_all['mean'])) * 100.0
-        m1_q_all = oa["model1_mean_queue_veh"]
-        m2_q_all = oa["model2_mean_queue_veh"]
-        all_q_red = m1_q_all['mean'] - m2_q_all['mean']
-        p_all = f"{tt_all['p_value']:.4e}" if tt_all['p_value'] < 1e-3 else f"{tt_all['p_value']:.4f}"
-        sig_all = "YES (***)" if tt_all.get("significant_999") else ("YES (*)" if tt_all.get("significant_95") else "NO")
-        m1_tot = f"{m1_all['mean']:.1f} +- {m1_all['std']:.1f}"
-        m2_tot = f"{m2_all['mean']:.1f} +- {m2_all['std']:.1f}"
-        gain_tot = f"+{all_gain:.1f}%" if all_gain >= 0 else f"{all_gain:.1f}%"
-        q_tot = f"-{all_q_red:.1f} veh" if all_q_red >= 0 else f"+{-all_q_red:.1f} veh"
-        print(f"{'OVERALL AVERAGE':<22} | {m1_tot:<17} | {m2_tot:<17} | {gain_tot:<9} | {q_tot:<13} | {p_all:<12} | {sig_all:<10}")
-    print("=" * 128)
-    print(f"Master Summary JSON: {os.path.join(ROOT_DIR, 'results', 'logs', 'heavy_benchmark', 'heavy_benchmark_summary.json')}\n")
+    print("\nController comparison (paired per flight):")
+    for name, entry in summary["controller_comparison"].items():
+        print(f"  {name}")
+        for key in CONTROLLER_METRICS:
+            e = entry[key]
+            tt = e["paired_t_test"]
+            p = f"p={tt['p']:.3f}" if tt else "no test"
+            print(f"    {key:24} mean diff {e['mean_diff']:+8.2f}   H-QC-MPC better in {e['a_better_in']}   ({p})")
+
+    print("\nDriver-model fidelity (mean |sim - real| / real, lower is better):")
+    for key, per_model in summary["driver_model_fidelity"].items():
+        vals = "   ".join(f"{short[m]}: {v['mean_abs_pct_error']:.1f}%" for m, v in per_model.items()
+                         if v["mean_abs_pct_error"] is not None)
+        print(f"  {key:24} {vals}")
+
+
+def run_benchmark(frames=None, workers=None, profile_path=None, out_dir="results/logs/benchmark",
+                  flights=None, models=None):
+    workers = workers or max(1, min(16, cpu_count()))
+    profile_path = profile_path or os.path.join(ROOT_DIR, "calibration", "profiles", "universal_profile.json")
+    flights = flights or FLIGHTS
+    models = models or MODEL_NAMES
+    out_abs = out_dir if os.path.isabs(out_dir) else os.path.join(ROOT_DIR, out_dir)
+    os.makedirs(out_abs, exist_ok=True)
+
+    jobs = [{"model": m, "source": s, "frames": frames, "profile_path": profile_path, "out_dir": out_abs}
+            for s in flights for m in models]
+    print(f"\nBenchmark: {len(flights)} flights x {len(models)} models = {len(jobs)} runs | "
+          f"{workers} workers | frames: {frames or 'full recording'}\nProfile: {profile_path}\nOutput: {out_abs}\n",
+          flush=True)
+
+    t_start = time.time()
+    runs = defaultdict(dict)
+    failures = []
+    with ProcessPoolExecutor(max_workers=workers) as ex:
+        futures = {ex.submit(_worker, j): j for j in jobs}
+        for i, fut in enumerate(as_completed(futures), 1):
+            job = futures[fut]
+            try:
+                _, metrics, elapsed = fut.result()
+            except Exception as exc:  # keep the other runs going
+                failures.append({"source": job["source"], "model": job["model"], "error": repr(exc)})
+                print(f"  [{i}/{len(jobs)}] FAILED {job['source']} {job['model']}: {exc!r}", flush=True)
+                continue
+            runs[job["source"]][job["model"]] = metrics
+            print(f"  [{i}/{len(jobs)}] {job['source']:<20} {job['model']:<30} {elapsed:6.0f}s | "
+                  f"{metrics['completed_vehicles']} done (real {metrics['real_completed_vehicles']})", flush=True)
+
+    summary = build_summary(runs, profile_path, frames, t_start)
+    summary["failures"] = failures
+    out_file = os.path.join(out_abs, "benchmark_summary.json")
+    with open(out_file, "w") as f:
+        json.dump(summary, f, indent=2)
+    print_summary(summary)
+    print(f"\nSummary written to {out_file}  (total {summary['wall_clock_s'] / 60:.1f} min)\n")
+    return summary
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Heavy multi-core CPU benchmark suite.")
-    parser.add_argument("--seeds", type=int, default=10, help="Number of Monte Carlo seeds (default: 10)")
-    parser.add_argument("--frames", type=int, default=None, help="Override frame count for all flights")
-    parser.add_argument("--workers", type=int, default=None, help="Number of parallel worker processes (default: cpu_count)")
-    parser.add_argument("--profile", default=None, help="Force profile path")
-    parser.add_argument("--out-dir", default="results/logs/heavy_benchmark", help="Output directory")
+    parser = argparse.ArgumentParser(description="Benchmark all model variants on all drone flights.")
+    parser.add_argument("--frames", type=int, default=None, help="Frames per flight (default: whole recording)")
+    parser.add_argument("--workers", type=int, default=None, help="Parallel worker processes (default: min(16, cpu_count))")
+    parser.add_argument("--profile", default=None, help="Calibrated profile (default: calibration/profiles/universal_profile.json)")
+    parser.add_argument("--out-dir", default="results/logs/benchmark", help="Output directory")
+    parser.add_argument("--flights", nargs="+", default=None, choices=FLIGHTS, help="Subset of flights")
+    parser.add_argument("--models", nargs="+", default=None, choices=MODEL_NAMES, help="Subset of models")
+    parser.add_argument("--seeds", type=int, default=None, help=argparse.SUPPRESS)  # accepted for old commands; ignored
     args = parser.parse_args()
-
-    run_heavy_benchmark(seeds=args.seeds, frames_override=args.frames, workers=args.workers,
-                        profile_path=args.profile, out_dir=args.out_dir)
-
+    if args.seeds and args.seeds > 1:
+        print("Note: --seeds is ignored. The simulator is deterministic, so extra seeds would be identical copies.")
+    run_benchmark(frames=args.frames, workers=args.workers, profile_path=args.profile,
+                  out_dir=args.out_dir, flights=args.flights, models=args.models)

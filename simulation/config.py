@@ -15,6 +15,21 @@ DT = 1.0 / FPS  # 0.25 seconds per discrete time step
 PIXELS_PER_METER = 11.0
 METERS_PER_PIXEL = 1.0 / PIXELS_PER_METER
 
+
+def px_per_frame_to_mps(v_px_per_frame: float) -> float:
+    """Convert a speed in pixels per data frame to metres per second.
+
+    The drone CSV `robust_speed` column and VEHICLE_PARAMS['desired_speed'] are both
+    in pixels per frame (one frame = DT seconds), not pixels per second. Multiplying by
+    METERS_PER_PIXEL alone under-states every speed by a factor of FPS.
+    """
+    return float(v_px_per_frame) * METERS_PER_PIXEL * FPS
+
+
+def desired_speed_mps(car) -> float:
+    """A simulated vehicle's desired (free-flow) speed in m/s."""
+    return px_per_frame_to_mps(getattr(car, "v_desired", 15.0))
+
 # Physical Vehicle Classification Dimensions and IRC 106-1990 PCU Equivalents
 VEHICLE_CLASSES = {
     "small": {
@@ -74,6 +89,8 @@ FORCES_ENABLED = {
     "stop": False,
 }
 
+# desired_speed is in pixels per frame (15 px/frame = 5.45 m/s, about the drone data's
+# 99th-percentile moving speed); convert with px_per_frame_to_mps().
 VEHICLE_PARAMS = {
     'small': {
         'desired_speed': 15.0,

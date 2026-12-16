@@ -1,62 +1,60 @@
 """
-Publication Figure Generation Pipeline.
+experiments/generate_figures.py — publication figures, read only from benchmark output.
 
-Generates 300 DPI publication-grade vector/raster figures comparing Model 1 (H-QC-MPC)
-and Model 2 (H-QC-MPC + Online EKF) across all four drone flight datasets.
-Adheres to IEEE Transactions / Transportation Research Part C visual standards:
-- Modern accessible color palettes (Deep Navy #1E3A8A vs. Emerald Teal #0D9488)
-- Minimalist spines, subtle horizontal gridlines, zero clutter
-- Precise numerical value annotations and confidence intervals
-- Unified master legends and clean multi-panel subplots
+Input: a benchmark directory containing benchmark_summary.json and per-run metrics/logs.
+Output: six PNG figures and figure_data.csv in the requested output directory.
+
+Figures
+  1  Completed vehicles per flight: four models vs the real drone count
+  2  Mean time in system per flight: four models vs real
+  3  Mean queue per approach arm, per flight (small multiples)
+  4  Calibration objective before and after tuning
+  5  Online-EKF parameter trajectories of the longest-observed drivers, with the global
+     calibrated prior and the EKF's hard bounds (a driver sitting on a bound is pinned)
+  6  Completion relative to real counts and in-junction collision counts
+
+No significance labels are drawn: this deterministic benchmark has one run per controller
+and flight, so comparisons are paired across the four flights.
 """
 
 import os
+import sys
+import csv
 import json
-import glob
+import argparse
 import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT_DIR)
 OUTPUT_DIR = os.path.join(ROOT_DIR, "results", "figures")
-os.makedirs(OUTPUT_DIR, exist_ok=True)
+BENCH_DIR = os.path.join(ROOT_DIR, "results", "logs", "benchmark")
 
-# Formal Academic Styling
 plt.rcParams.update({
-    "font.family": "sans-serif",
-    "font.sans-serif": ["DejaVu Sans", "Helvetica", "Arial"],
-    "font.size": 10,
-    "axes.labelsize": 10.5,
-    "axes.labelweight": "bold",
-    "axes.titlesize": 11,
-    "axes.titleweight": "bold",
-    "xtick.labelsize": 9.5,
-    "ytick.labelsize": 9.5,
-    "legend.fontsize": 9.5,
-    "figure.titlesize": 12.5,
-    "figure.titleweight": "bold",
-    "figure.dpi": 300,
-    "savefig.dpi": 300,
-    "axes.linewidth": 0.8,
-    "lines.linewidth": 1.8,
+    "font.family": "sans-serif", "font.size": 10, "axes.titlesize": 11.5, "axes.titleweight": "bold",
+    "axes.labelsize": 10, "savefig.dpi": 220, "savefig.bbox": "tight", "figure.facecolor": "white",
 })
-
-# Color Constants
-COLOR_M1 = "#1E3A8A"        # Deep Royal Navy (Pure H-QC-MPC)
-COLOR_M1_EDGE = "#0F172A"
-COLOR_M2 = "#0D9488"        # Emerald Teal (H-QC-MPC + Online EKF)
-COLOR_M2_EDGE = "#042F2E"
 COLOR_SPINE = "#475569"
 COLOR_GRID = "#E2E8F0"
-COLOR_TEXT = "#0F172A"
+COLOR_TEXT = "#191919"
+COLOR_TEXT_2 = "#666666"
+COLOR_REAL = "#191919"
 
-FLIGHTS = [
-    ("flight_dji0003_13_5", "Flight 0003\n(Dense Platoon)"),
-    ("flight_dji0007", "Flight 0007\n(Balanced 4-Way)"),
-    ("flight_dji0005_21_8", "Flight 0005\n(Free Flow)"),
-    ("flight_dji003_21_8", "Flight 003\n(Asymmetric Queue)")
+# Fixed categorical order (validated: CVD-separable; values are labelled on every bar).
+MODELS = [
+    ("baseline_fixed_time", "Fixed-time", "#257de0"),
+    ("baseline_max_pressure", "Max-pressure", "#f47230"),
+    ("model1_h_qc_mpc", "H-QC-MPC", "#00b894"),
+    ("model2_vehicle_online_learner", "H-QC-MPC + EKF drivers", "#f2a600"),
 ]
+FLIGHT_LABELS = {
+    "flight_dji0003_13_5": "Flight 0003",
+    "flight_dji0005_21_8": "Flight 0005",
+    "flight_dji0007": "Flight 0007",
+    "flight_dji003_21_8": "Flight 003",
+}
 
 
 def style_axis(ax, grid_axis="y"):
@@ -79,409 +77,272 @@ def style_axis(ax, grid_axis="y"):
     ax.set_axisbelow(True)
 
 
-def plot_figure_1():
-    """Figure 1: Passenger Car Unit (PCU) Throughput Comparison."""
-    fig, ax = plt.subplots(figsize=(9.8, 5.2))
-    x = np.arange(len(FLIGHTS))
-    width = 0.30
+def plot_figure_4(summary, bench_dir, rows):
+    """Figure 4: calibration objective before tuning and at the selected profile."""
+    profile_path = os.path.join(os.path.dirname(bench_dir),
+                                "calibration", "universal_profile.json")
+    if not os.path.exists(profile_path):
+        profile_path = summary.get("profile_path", "")
+    if not profile_path or not os.path.exists(profile_path):
+        return
+    with open(profile_path) as f:
+        profile = json.load(f)
+    meta = profile.get("meta", {})
+    baseline = meta.get("baseline_score")
+    best = meta.get("best_score")
+    if baseline is None or best is None:
+        return
 
-    m1_means, m1_stds = [], []
-    m2_means, m2_stds = [], []
-    pct_changes = []
-
-    for flight_id, _ in FLIGHTS:
-        f1_pcu = []
-        for p in glob.glob(os.path.join(ROOT_DIR, "results", "logs", flight_id, "seed_*", "model1_h_qc_mpc", "metrics.json")):
-            with open(p) as f:
-                f1_pcu.append(json.load(f)["completed_pcu"])
-        f2_pcu = []
-        for p in glob.glob(os.path.join(ROOT_DIR, "results", "logs", flight_id, "seed_*", "model2_vehicle_online_learner", "metrics.json")):
-            with open(p) as f:
-                f2_pcu.append(json.load(f)["completed_pcu"])
-
-        m1_m, m1_s = (np.mean(f1_pcu), np.std(f1_pcu)) if f1_pcu else (0.0, 0.0)
-        m2_m, m2_s = (np.mean(f2_pcu), np.std(f2_pcu)) if f2_pcu else (0.0, 0.0)
-        m1_means.append(m1_m)
-        m1_stds.append(m1_s)
-        m2_means.append(m2_m)
-        m2_stds.append(m2_s)
-        pct = ((m2_m - m1_m) / m1_m * 100) if m1_m > 0 else 0
-        pct_changes.append(pct)
-
+    fig, ax = plt.subplots(figsize=(8.5, 4.5))
     style_axis(ax, grid_axis="y")
+    labels = ["Initial profile", "Best tuned profile"]
+    vals = [baseline, best]
+    bars = ax.bar(labels, vals, color=["#94A3B8", "#00b894"], width=0.58)
+    for bar, value in zip(bars, vals):
+        ax.text(bar.get_x() + bar.get_width() / 2, value, f"{value:.3f}",
+                ha="center", va="bottom", color=COLOR_TEXT, fontweight="bold")
+    note = f"{meta.get('trials', '?')} trials total; lower is better."
+    ax.set_ylabel("Calibration objective score")
+    ax.set_title("Calibration result: modest objective improvement", loc="left")
+    ax.text(0.5, 0.96, note, transform=ax.transAxes, ha="center", va="top", color=COLOR_TEXT_2)
+    ax.set_ylim(0, max(vals) * 1.18)
+    fig.tight_layout()
+    fig.savefig(os.path.join(OUTPUT_DIR, "fig4_calibration_score.png"))
+    plt.close(fig)
+    rows.extend([("fig4", "calibration", "initial", "objective_score", baseline),
+                 ("fig4", "calibration", "best", "objective_score", best)])
 
-    rects1 = ax.bar(x - width/2 - 0.015, m1_means, width, yerr=m1_stds,
-                    label="Model 1: Pure H-QC-MPC",
-                    color=COLOR_M1, edgecolor=COLOR_M1_EDGE, linewidth=0.8,
-                    capsize=4, ecolor=COLOR_SPINE, alpha=0.92)
-    rects2 = ax.bar(x + width/2 + 0.015, m2_means, width, yerr=m2_stds,
-                    label="Model 2: H-QC-MPC + Online EKF",
-                    color=COLOR_M2, edgecolor=COLOR_M2_EDGE, linewidth=0.8,
-                    capsize=4, ecolor=COLOR_SPINE, alpha=0.92)
 
-    # Value annotations on bars
-    for r1, r2, m1, m2 in zip(rects1, rects2, m1_means, m2_means):
-        ax.text(r1.get_x() + r1.get_width()/2, m1/2, f"{m1:.1f}",
-                ha="center", va="center", color="white", fontsize=9.5, fontweight="bold")
-        ax.text(r2.get_x() + r2.get_width()/2, m2/2, f"{m2:.1f}",
-                ha="center", va="center", color="white", fontsize=9.5, fontweight="bold")
 
-    ax.set_ylabel("Discharged Throughput (PCU / 125s)")
-    ax.set_title("Cross-Dataset PCU Throughput Comparison (N = 5 Random Seeds)", pad=28)
+
+def _load(bench_dir):
+    path = os.path.join(bench_dir, "benchmark_summary.json")
+    if not os.path.exists(path):
+        raise SystemExit(f"{path} not found: run `python3 main.py --benchmark` first.")
+    with open(path) as f:
+        summary = json.load(f)
+    flights = [f for f in FLIGHT_LABELS if f in summary["flights"]] + \
+              [f for f in summary["flights"] if f not in FLIGHT_LABELS]
+    return summary, flights
+
+
+def _model_metrics(bench_dir, flight, model):
+    p = os.path.join(bench_dir, flight, model, "metrics.json")
+    if not os.path.exists(p):
+        return None
+    with open(p) as f:
+        return json.load(f)
+
+
+def _grouped_bars(ax, flights, values, real, fmt):
+    """values[model_key][i] per flight; real[i] drawn as a black reference tick."""
+    n = len(MODELS)
+    width = 0.8 / n
+    x = np.arange(len(flights))
+    for k, (key, label, color) in enumerate(MODELS):
+        xs = x - 0.4 + width * (k + 0.5)
+        vals = [np.nan if v is None else v for v in values[key]]
+        bars = ax.bar(xs, vals, width * 0.92, color=color, label=label, zorder=2)
+        for b, v in zip(bars, vals):
+            if not np.isnan(v):
+                ax.text(b.get_x() + b.get_width() / 2, v, fmt(v), ha="center", va="bottom",
+                        fontsize=7.5, color=COLOR_TEXT_2, zorder=3)
+    for i, r in enumerate(real):
+        if r is not None:
+            ax.plot([x[i] - 0.44, x[i] + 0.44], [r, r], color=COLOR_REAL, linewidth=2, zorder=4,
+                    label="Real (drone)" if i == 0 else None)
+            ax.text(x[i] + 0.45, r, f"real {fmt(r)}", va="center", ha="left", fontsize=8, color=COLOR_TEXT)
     ax.set_xticks(x)
-    ax.set_xticklabels([name for _, name in FLIGHTS], color=COLOR_TEXT)
-
-    ax.set_ylim(0, 48)
-
-    # Pill badge percentage annotations
-    for i, (pct, r2, m2) in enumerate(zip(pct_changes, rects2, m2_means)):
-        bar_top = max(m1_means[i], m2_means[i]) + 2.0
-        sign = "+" if pct > 0 else ""
-        if pct > 10:
-            badge_face, badge_edge, text_col = "#ECFDF5", "#10B981", "#065F46"
-            label = f"{sign}{pct:.1f}%\n(p < 0.001)"
-        elif pct > -5:
-            badge_face, badge_edge, text_col = "#F8FAFC", "#94A3B8", "#475569"
-            label = f"{sign}{pct:.1f}%\n(n.s.)"
-        else:
-            badge_face, badge_edge, text_col = "#F1F5F9", "#CBD5E1", "#334155"
-            label = f"{sign}{pct:.1f}%\n(p < 0.001)"
-
-        ax.annotate(
-            label,
-            xy=(x[i], bar_top),
-            xytext=(0, 2), textcoords="offset points",
-            ha="center", va="bottom", fontsize=8.5, fontweight="bold", color=text_col,
-            bbox=dict(boxstyle="round,pad=0.32,rounding_size=0.3", facecolor=badge_face,
-                      edgecolor=badge_edge, linewidth=0.85)
-        )
-
-    # Master legend placed on top
-    handles, labels = ax.get_legend_handles_labels()
-    fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 0.99),
-               ncol=2, frameon=True, facecolor="#F8FAFC", edgecolor=COLOR_GRID,
-               fontsize=10, framealpha=0.95)
-
-    plt.tight_layout(rect=[0, 0, 1, 0.95])
-    fig_path = os.path.join(OUTPUT_DIR, "fig1_throughput_comparison.png")
-    plt.savefig(fig_path)
-    plt.close()
+    ax.set_xticklabels([FLIGHT_LABELS.get(f, f) for f in flights], color=COLOR_TEXT)
+    ax.set_xlim(-0.6, len(flights) - 0.25)
 
 
-def plot_figure_2():
-    """Figure 2: Stopped Delay and Tail Latency (P95 Trip Duration)."""
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.5, 5.2))
-    x = np.arange(len(FLIGHTS))
-    width = 0.30
-
-    m1_delays, m2_delays = [], []
-    m1_p95_trips, m2_p95_trips = [], []
-
-    for flight_id, _ in FLIGHTS:
-        d1, d2 = [], []
-        t1, t2 = [], []
-        for p in glob.glob(os.path.join(ROOT_DIR, "results", "logs", flight_id, "seed_*", "model1_h_qc_mpc", "metrics.json")):
-            with open(p) as f:
-                data = json.load(f)
-                d1.append(data.get("mean_stopped_s", 0))
-                t1.append(data.get("p95_trip_time_s", 0))
-        for p in glob.glob(os.path.join(ROOT_DIR, "results", "logs", flight_id, "seed_*", "model2_vehicle_online_learner", "metrics.json")):
-            with open(p) as f:
-                data = json.load(f)
-                d2.append(data.get("mean_stopped_s", 0))
-                t2.append(data.get("p95_trip_time_s", 0))
-
-        m1_delays.append(np.mean(d1) if d1 else 0.0)
-        m2_delays.append(np.mean(d2) if d2 else 0.0)
-        m1_p95_trips.append(np.mean(t1) if t1 else 0.0)
-        m2_p95_trips.append(np.mean(t2) if t2 else 0.0)
-
-    # Subplot 1: Stopped Delay
-    style_axis(ax1, grid_axis="y")
-    r11 = ax1.bar(x - width/2 - 0.015, m1_delays, width, label="Model 1: Pure H-QC-MPC",
-                  color=COLOR_M1, edgecolor=COLOR_M1_EDGE, linewidth=0.8, alpha=0.92)
-    r12 = ax1.bar(x + width/2 + 0.015, m2_delays, width, label="Model 2: H-QC-MPC + Online EKF",
-                  color=COLOR_M2, edgecolor=COLOR_M2_EDGE, linewidth=0.8, alpha=0.92)
-
-    for r, v in zip(r11, m1_delays):
-        ax1.text(r.get_x() + r.get_width()/2, v/2, f"{v:.1f}s", ha="center", va="center",
-                 fontsize=8.5, fontweight="bold", color="white")
-    for r, v in zip(r12, m2_delays):
-        ax1.text(r.get_x() + r.get_width()/2, v/2, f"{v:.1f}s", ha="center", va="center",
-                 fontsize=8.5, fontweight="bold", color="white")
-
-    # Delta badge for stopped delay
-    for i in range(len(FLIGHTS)):
-        diff = m2_delays[i] - m1_delays[i]
-        top_y = max(m1_delays[i], m2_delays[i]) + 2.0
-        if diff < -1.0:
-            badge_face, badge_edge, text_col = "#ECFDF5", "#10B981", "#065F46"
-        elif diff > 1.0:
-            badge_face, badge_edge, text_col = "#F1F5F9", "#CBD5E1", "#334155"
-        else:
-            badge_face, badge_edge, text_col = "#F8FAFC", "#94A3B8", "#475569"
-
-        ax1.annotate(
-            f"Δ {diff:+.1f}s",
-            xy=(x[i], top_y),
-            ha="center", va="bottom", fontsize=8.5, fontweight="bold", color=text_col,
-            bbox=dict(boxstyle="round,pad=0.25,rounding_size=0.3", facecolor=badge_face,
-                      edgecolor=badge_edge, linewidth=0.8)
-        )
-
-    ax1.set_ylabel("Mean Stopped Delay (s / vehicle)")
-    ax1.set_title("(a) Mean Stopped Delay per Cleared Vehicle", loc="left", pad=10)
-    ax1.set_xticks(x)
-    ax1.set_xticklabels([name for _, name in FLIGHTS], color=COLOR_TEXT)
-    ax1.set_ylim(0, max(max(m1_delays or [1]), max(m2_delays or [1])) * 1.25)
-
-    # Subplot 2: P95 Travel Time
-    style_axis(ax2, grid_axis="y")
-    r21 = ax2.bar(x - width/2 - 0.015, m1_p95_trips, width, label="Model 1: Pure H-QC-MPC",
-                  color=COLOR_M1, edgecolor=COLOR_M1_EDGE, linewidth=0.8, alpha=0.92)
-    r22 = ax2.bar(x + width/2 + 0.015, m2_p95_trips, width, label="Model 2: H-QC-MPC + Online EKF",
-                  color=COLOR_M2, edgecolor=COLOR_M2_EDGE, linewidth=0.8, alpha=0.92)
-
-    for r, v in zip(r21, m1_p95_trips):
-        ax2.text(r.get_x() + r.get_width()/2, v/2, f"{v:.0f}s", ha="center", va="center",
-                 fontsize=8.5, fontweight="bold", color="white")
-    for r, v in zip(r22, m2_p95_trips):
-        ax2.text(r.get_x() + r.get_width()/2, v/2, f"{v:.0f}s", ha="center", va="center",
-                 fontsize=8.5, fontweight="bold", color="white")
-
-    ax2.set_ylabel("95th-Percentile Travel Time (s)")
-    ax2.set_title("(b) Tail Latency: P95 Trip Duration", loc="left", pad=10)
-    ax2.set_xticks(x)
-    ax2.set_xticklabels([name for _, name in FLIGHTS], color=COLOR_TEXT)
-    ax2.set_ylim(0, max(max(m1_p95_trips or [1]), max(m2_p95_trips or [1])) * 1.28)
-
-    # Delta badge for travel time
-    for i in range(len(FLIGHTS)):
-        diff = m2_p95_trips[i] - m1_p95_trips[i]
-        top_y = max(m1_p95_trips[i], m2_p95_trips[i]) + 4.0
-        if diff < -2.0:
-            badge_face, badge_edge, text_col = "#ECFDF5", "#10B981", "#065F46"
-        elif diff > 2.0:
-            badge_face, badge_edge, text_col = "#F1F5F9", "#CBD5E1", "#334155"
-        else:
-            badge_face, badge_edge, text_col = "#F8FAFC", "#94A3B8", "#475569"
-
-        ax2.annotate(
-            f"Δ {diff:+.1f}s",
-            xy=(x[i], top_y),
-            ha="center", va="bottom", fontsize=8.5, fontweight="bold", color=text_col,
-            bbox=dict(boxstyle="round,pad=0.25,rounding_size=0.3", facecolor=badge_face,
-                      edgecolor=badge_edge, linewidth=0.8)
-        )
-
-    # Master legend at top center
-    handles, labels = ax1.get_legend_handles_labels()
-    fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 0.99),
-               ncol=2, frameon=True, facecolor="#F8FAFC", edgecolor=COLOR_GRID,
-               fontsize=10, framealpha=0.95)
-
-    plt.tight_layout(rect=[0, 0, 1, 0.94])
-    fig_path = os.path.join(OUTPUT_DIR, "fig2_delay_travel_time.png")
-    plt.savefig(fig_path)
-    plt.close()
+def plot_figure_1(summary, flights, rows):
+    fig, ax = plt.subplots(figsize=(11, 5))
+    style_axis(ax, grid_axis="y")
+    vals = {k: [summary["flights"][f].get(k, {}).get("completed_vehicles") for f in flights] for k, _, _ in MODELS}
+    real = [summary["flights"][f]["real"].get("real_completed_vehicles") for f in flights]
+    _grouped_bars(ax, flights, vals, real, lambda v: f"{v:.0f}")
+    ax.set_ylabel("Vehicles completing a crossing")
+    ax.set_title("Completed crossings per flight: simulated models vs real drone count", loc="left")
+    ax.legend(frameon=False, ncol=5, loc="upper left", bbox_to_anchor=(0, -0.08), fontsize=9)
+    fig.savefig(os.path.join(OUTPUT_DIR, "fig1_throughput_comparison.png"))
+    plt.close(fig)
+    for f, r in zip(flights, real):
+        rows.append(("fig1", f, "real", "completed_vehicles", r))
+        for k, _, _ in MODELS:
+            rows.append(("fig1", f, k, "completed_vehicles", summary["flights"][f].get(k, {}).get("completed_vehicles")))
 
 
-def plot_figure_3():
-    """Figure 3: Spatial Queue Distribution across Approaches (Arms 2, 4, 6, 8)."""
-    fig, axes = plt.subplots(2, 2, figsize=(11.5, 8.5), sharey=True)
-    axes = axes.flatten()
+def plot_figure_2(summary, flights, rows):
+    fig, ax = plt.subplots(figsize=(11, 5))
+    style_axis(ax, grid_axis="y")
+    vals = {k: [summary["flights"][f].get(k, {}).get("mean_time_in_system_s") for f in flights] for k, _, _ in MODELS}
+    real = [summary["flights"][f]["real"].get("real_mean_time_in_system_s") for f in flights]
+    _grouped_bars(ax, flights, vals, real, lambda v: f"{v:.1f}")
+    ax.set_ylabel("Mean time in system (s), all vehicles")
+    ax.set_title("Mean time in system per flight: simulated models vs real", loc="left")
+    ax.legend(frameon=False, ncol=5, loc="upper left", bbox_to_anchor=(0, -0.08), fontsize=9)
+    fig.savefig(os.path.join(OUTPUT_DIR, "fig2_delay_and_tail_latency.png"))
+    plt.close(fig)
+    for f, r in zip(flights, real):
+        rows.append(("fig2", f, "real", "mean_time_in_system_s", r))
+        for k, _, _ in MODELS:
+            rows.append(("fig2", f, k, "mean_time_in_system_s", summary["flights"][f].get(k, {}).get("mean_time_in_system_s")))
 
+
+def plot_figure_3(bench_dir, flights, rows):
     arms = [2, 4, 6, 8]
-    arm_labels = ["Arm 2\n(North)", "Arm 4\n(East)", "Arm 6\n(South)", "Arm 8\n(West)"]
-    sub_titles = [
-        "(a) Flight 0003: Dense Platoon Flow",
-        "(b) Flight 0007: Balanced 4-Way Flow",
-        "(c) Flight 0005: Free-Flowing Stream",
-        "(d) Flight 003: Asymmetric Queue Formation"
-    ]
-
-    width = 0.32
-    max_queue = 10
-
-    for idx, (flight_id, _) in enumerate(FLIGHTS):
-        ax = axes[idx]
-        m1_arms = {2: [], 4: [], 6: [], 8: []}
-        m2_arms = {2: [], 4: [], 6: [], 8: []}
-
-        for p in glob.glob(os.path.join(ROOT_DIR, "results", "logs", flight_id, "seed_*", "model1_h_qc_mpc", "metrics.json")):
-            with open(p) as f:
-                for a, q in json.load(f).get("mean_queue_by_arm", {}).items():
-                    m1_arms[int(a)].append(q)
-
-        for p in glob.glob(os.path.join(ROOT_DIR, "results", "logs", flight_id, "seed_*", "model2_vehicle_online_learner", "metrics.json")):
-            with open(p) as f:
-                for a, q in json.load(f).get("mean_queue_by_arm", {}).items():
-                    m2_arms[int(a)].append(q)
-
-        x = np.arange(len(arms))
-        m1_vals = [np.mean(m1_arms[a]) if m1_arms[a] else 0.0 for a in arms]
-        m2_vals = [np.mean(m2_arms[a]) if m2_arms[a] else 0.0 for a in arms]
-        max_queue = max(max_queue, max(m1_vals + m2_vals))
-
+    ncols = 2
+    nrows = int(np.ceil(len(flights) / ncols))
+    fig, axes = plt.subplots(nrows, ncols, figsize=(11.5, 4.2 * nrows), sharey=True, squeeze=False)
+    axes = axes.flatten()
+    width = 0.8 / len(MODELS)
+    for ax, f in zip(axes, flights):
         style_axis(ax, grid_axis="y")
-        r1 = ax.bar(x - width/2 - 0.02, m1_vals, width, label="Model 1: Pure H-QC-MPC",
-                    color=COLOR_M1, edgecolor=COLOR_M1_EDGE, linewidth=0.8, alpha=0.92)
-        r2 = ax.bar(x + width/2 + 0.02, m2_vals, width, label="Model 2: H-QC-MPC + Online EKF",
-                    color=COLOR_M2, edgecolor=COLOR_M2_EDGE, linewidth=0.8, alpha=0.92)
-
-        for bar, val in zip(r1, m1_vals):
-            if val > 15:
-                ax.text(bar.get_x() + bar.get_width()/2, val/2, f"{val:.0f}",
-                        ha="center", va="center", color="white", fontsize=8, fontweight="bold")
-        for bar, val in zip(r2, m2_vals):
-            if val > 15:
-                ax.text(bar.get_x() + bar.get_width()/2, val/2, f"{val:.0f}",
-                        ha="center", va="center", color="white", fontsize=8, fontweight="bold")
-
-        ax.set_title(sub_titles[idx], loc="left", fontsize=10.5, fontweight="bold", pad=8)
+        x = np.arange(len(arms))
+        for k, (key, label, color) in enumerate(MODELS):
+            m = _model_metrics(bench_dir, f, key) or {}
+            q = m.get("mean_queue_by_arm", {})
+            vals = [float(q.get(str(a), q.get(a, np.nan))) for a in arms]
+            ax.bar(x - 0.4 + width * (k + 0.5), vals, width * 0.92, color=color, label=label, zorder=2)
+            for a, v in zip(arms, vals):
+                rows.append(("fig3", f, key, f"mean_queue_arm_{a}", v))
         ax.set_xticks(x)
-        ax.set_xticklabels(arm_labels, color=COLOR_TEXT)
-        if idx % 2 == 0:
-            ax.set_ylabel("Mean Queue Length (Vehicles)")
-
-    axes[0].set_ylim(0, max_queue * 1.2)
-
-    # Master legend at top center
-    handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 0.99),
-               ncol=2, frameon=True, facecolor="#F8FAFC", edgecolor=COLOR_GRID,
-               fontsize=10, framealpha=0.95)
-
-    plt.tight_layout(rect=[0, 0, 1, 0.95])
-    fig_path = os.path.join(OUTPUT_DIR, "fig3_queue_dynamics_per_arm.png")
-    plt.savefig(fig_path)
-    plt.close()
+        ax.set_xticklabels([f"Arm {a}" for a in arms], color=COLOR_TEXT)
+        ax.set_title(FLIGHT_LABELS.get(f, f), loc="left")
+    for ax in axes[len(flights):]:
+        ax.axis("off")
+    axes[0].set_ylabel("Mean queue (vehicles)")
+    if nrows > 1:
+        axes[ncols].set_ylabel("Mean queue (vehicles)")
+    h, l = axes[0].get_legend_handles_labels()
+    fig.legend(h, l, frameon=False, ncol=4, loc="lower center", bbox_to_anchor=(0.5, -0.02), fontsize=9)
+    fig.suptitle("Mean queue per approach arm", x=0.01, ha="left", fontweight="bold")
+    fig.tight_layout(rect=[0, 0.04, 1, 0.97])
+    fig.savefig(os.path.join(OUTPUT_DIR, "fig3_queue_dynamics_per_arm.png"))
+    plt.close(fig)
 
 
-def plot_figure_4():
-    """Figure 4: Lookahead Prediction Horizon Sensitivity (tau = 1s to 10s)."""
-    sensitivity_path = os.path.join(ROOT_DIR, "calibration", "profiles", "horizon_sensitivity.json")
-    if not os.path.exists(sensitivity_path):
+def plot_figure_5(summary, bench_dir, flights, rows):
+    from models.vehicle_learner import PARAM_BOUNDS
+    prior = {}
+    prof = summary.get("profile_path") or ""
+    if not os.path.exists(prof):
+        prof = os.path.join(os.path.dirname(bench_dir),
+                            "calibration", "universal_profile.json")
+    if not os.path.exists(prof):
+        prof = os.path.join(ROOT_DIR, "calibration", "profiles", "universal_profile.json")
+    if prof and os.path.exists(prof):
+        with open(prof) as f:
+            p = json.load(f)
+        params = p.get("params", p)
+        prior = {"T": params.get("idm.IDM_T"), "a_max": params.get("idm.IDM_A"), "s0": params.get("idm.IDM_S0")}
+    # longest flight with trajectories
+    traj = None
+    for f in sorted(flights, key=lambda f: -summary["flights"][f].get("model1_h_qc_mpc", {}).get("duration_seconds", 0)):
+        pth = os.path.join(bench_dir, f, "model2_vehicle_online_learner", "parameter_trajectories.json")
+        if os.path.exists(pth):
+            with open(pth) as fh:
+                traj, flight = json.load(fh), f
+            break
+    if not traj:
         return
-
-    with open(sensitivity_path) as f:
-        data = json.load(f)
-
-    windows = data.get("windows", [])
-    w_secs = [w["window_seconds"] for w in windows]
-    ades = [w["ade_mean_m"] for w in windows]
-    fdes = [w["fde_mean_m"] for w in windows]
-    t_headways = [w["calibrated_params"]["idm.IDM_T"] for w in windows]
-    a_maxes = [w["calibrated_params"]["idm.IDM_A"] for w in windows]
-    s0_dists = [w["calibrated_params"]["idm.IDM_S0"] for w in windows]
-
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.5, 4.8))
-
-    # Subplot 1: ADE & FDE
-    style_axis(ax1, grid_axis="both")
-    ax1.plot(w_secs, ades, marker="o", linewidth=2.2, markersize=6.5,
-             color="#0D9488", markerfacecolor="white", markeredgewidth=2.0,
-             label="ADE (Average Displacement Error)")
-    ax1.plot(w_secs, fdes, marker="s", linewidth=2.2, markersize=6.5,
-             color="#BE123C", markerfacecolor="white", markeredgewidth=2.0,
-             label="FDE (Final Displacement Error)")
-    ax1.fill_between(w_secs, ades, color="#0D9488", alpha=0.08)
-
-    ax1.set_xlabel("Lookahead Horizon $\\tau$ (seconds)")
-    ax1.set_ylabel("Displacement Error (meters)")
-    ax1.set_title("(a) Microscopic Trajectory Tracking Error vs. Horizon Length", loc="left", pad=10)
-    ax1.set_xticks(w_secs)
-    ax1.legend(frameon=True, facecolor="#F8FAFC", edgecolor=COLOR_GRID, loc="upper left")
-
-    # Subplot 2: IDM Parameters
-    style_axis(ax2, grid_axis="both")
-    ax2.plot(w_secs, t_headways, marker="^", linewidth=2.2, markersize=7,
-             color="#2563EB", markerfacecolor="white", markeredgewidth=2.0,
-             label="Time Headway $T$ (s)")
-    ax2.plot(w_secs, a_maxes, marker="D", linewidth=2.2, markersize=6.5,
-             color="#D97706", markerfacecolor="white", markeredgewidth=2.0,
-             label="Peak Acceleration $a$ (m/s²)")
-    ax2.plot(w_secs, s0_dists, marker="v", linewidth=2.2, markersize=7,
-             color="#7C3AED", markerfacecolor="white", markeredgewidth=2.0,
-             label="Standstill Gap $s_0$ (m)")
-
-    ax2.set_xlabel("Lookahead Horizon $\\tau$ (seconds)")
-    ax2.set_ylabel("Calibrated Parameter Value")
-    ax2.set_title("(b) IDM Parameter Adaptation Across Prediction Horizons", loc="left", pad=10)
-    ax2.set_xticks(w_secs)
-    ax2.set_ylim(0.35, 1.65)
-    ax2.legend(frameon=True, facecolor="#F8FAFC", edgecolor=COLOR_GRID, loc="upper left", fontsize=9)
-
-    plt.tight_layout()
-    fig_path = os.path.join(OUTPUT_DIR, "fig4_multi_window_sensitivity.png")
-    plt.savefig(fig_path)
-    plt.close()
-
-
-def plot_figure_5():
-    """Figure 5: Online Microscopic Dual-EKF Parameter Trajectories."""
-    sample_file = os.path.join(ROOT_DIR, "results", "logs", "flight_dji0003_13_5", "seed_1", "model2_vehicle_online_learner", "parameter_trajectories.json")
-    if not os.path.exists(sample_file):
-        return
-
-    with open(sample_file) as f:
-        traj_data = json.load(f)
-
-    sorted_cars = sorted(traj_data.items(), key=lambda kv: len(kv[1]), reverse=True)
-    selected_cars = sorted_cars[:5]
-
-    fig, (ax1, ax2, ax3) = plt.subplots(3, 1, figsize=(11, 8.8), sharex=True)
-    palette = ["#2563EB", "#0D9488", "#D97706", "#7C3AED", "#E11D48"]
-
-    for idx, (car_id, points) in enumerate(selected_cars):
-        color = palette[idx % len(palette)]
-        frames = [p["frame"] * 0.25 for p in points]
-        ts = [p["T"] for p in points]
-        as_ = [p["a_max"] for p in points]
-        s0s = [p["s0"] for p in points]
-
-        label = f"Vehicle #{car_id}"
-        ax1.plot(frames, ts, label=label, color=color, alpha=0.9, linewidth=1.8)
-        ax2.plot(frames, as_, label=label, color=color, alpha=0.9, linewidth=1.8)
-        ax3.plot(frames, s0s, label=label, color=color, alpha=0.9, linewidth=1.8)
-
-    # Static baseline references with empirical human ground-truth envelopes
-    sub_configs = [
-        (ax1, 0.825, (0.65, 1.30), "Velocity Headway $T_i$ (s)", "(a) Headway Adaptation Dynamics (Empirical Human Range: 0.65s – 1.30s)"),
-        (ax2, 0.651, (0.40, 0.85), "Acceleration $a_{i,\\max}$ (m/s²)", "(b) Acceleration Adaptation Dynamics (Empirical Human Range: 0.40 – 0.85 m/s²)"),
-        (ax3, 0.944, (0.30, 0.95), "Safety Gap $s_{0,i}$ (m)", "(c) Safety Distance Adaptation Dynamics (Empirical Human Range: 0.30 – 0.95 m)")
-    ]
-
-    for ax, base_val, (emp_lo, emp_hi), y_label, sub_tag in sub_configs:
+    cars = sorted(traj.items(), key=lambda kv: len(kv[1]), reverse=True)[:5]
+    keys = [("T", "Headway T (s)", "IDM_T"), ("a_max", "Max acceleration a (m/s²)", "IDM_A"), ("s0", "Standstill gap s0 (m)", "IDM_S0")]
+    fig, axes = plt.subplots(3, 1, figsize=(11, 8.5), sharex=True)
+    palette = [c for _, _, c in MODELS] + ["#ee7fac"]
+    for (key, ylabel, bi), ax in zip(keys, axes):
         style_axis(ax, grid_axis="both")
-        ax.axhspan(emp_lo, emp_hi, color="#10B981", alpha=0.16, label="Empirical Human Envelope (Drone GT)")
-        ax.axhline(base_val, color="#334155", linestyle="--", linewidth=1.5,
-                   label="Static Prior Baseline")
-        ax.set_ylabel(y_label)
-        ax.set_title(sub_tag, loc="left", fontsize=10, fontweight="bold", pad=5, color=COLOR_TEXT)
+        lo, hi = PARAM_BOUNDS[bi]
+        for i, (cid, pts) in enumerate(cars):
+            t = [q["frame"] * 0.25 for q in pts]
+            ax.plot(t, [q[key] for q in pts], color=palette[i], linewidth=2, label=f"Vehicle {cid}")
+            for q in pts:
+                rows.append(("fig5", flight, f"vehicle_{cid}", f"{key}@{q['frame'] * 0.25:.2f}s", q[key]))
+        if prior.get(key) is not None:
+            ax.axhline(prior[key], color=COLOR_REAL, linestyle="--", linewidth=1.3, label="Calibrated global prior")
+        for b in (lo, hi):
+            ax.axhline(b, color=COLOR_SPINE, linestyle=":", linewidth=1.1)
+        ax.text(1.0, lo, f" lower bound {lo:g}", transform=ax.get_yaxis_transform(), va="center", fontsize=8, color=COLOR_TEXT_2)
+        ax.text(1.0, hi, f" upper bound {hi:g}", transform=ax.get_yaxis_transform(), va="center", fontsize=8, color=COLOR_TEXT_2)
+        ax.set_ylabel(ylabel)
+    axes[-1].set_xlabel("Simulation time (s)")
+    axes[0].set_title(f"Online-EKF driver parameters, {FLIGHT_LABELS.get(flight, flight)} "
+                      f"(5 longest-observed drivers; dotted = EKF bounds)", loc="left")
+    h, l = axes[0].get_legend_handles_labels()
+    fig.legend(h, l, frameon=False, ncol=6, loc="lower center", bbox_to_anchor=(0.5, -0.01), fontsize=8.5)
+    fig.tight_layout(rect=[0, 0.04, 0.94, 1])
+    fig.savefig(os.path.join(OUTPUT_DIR, "fig5_dual_ekf_trajectories.png"))
+    plt.close(fig)
 
-    ax3.set_xlabel("Simulation Elapsed Time $t$ (seconds)")
 
-    # Unified Master Legend at the Top
-    handles, labels = ax1.get_legend_handles_labels()
-    fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 0.995),
-               ncol=4, frameon=True, facecolor="#F8FAFC", edgecolor=COLOR_GRID,
-               fontsize=8.5, framealpha=0.95)
+def plot_figure_6(summary, flights, rows):
+    """Figure 6: completion relative to the recorded junction and collision counts."""
+    fig, (ax, cx) = plt.subplots(1, 2, figsize=(13, 5.2), gridspec_kw={"width_ratios": [1.7, 1]})
+    style_axis(ax, grid_axis="y")
+    style_axis(cx, grid_axis="both")
+    x = np.arange(len(flights))
+    width = 0.8 / len(MODELS)
+    collision_grid = []
+    for i, (key, label, color) in enumerate(MODELS):
+        offsets = x - 0.4 + width * (i + 0.5)
+        rates, collisions = [], []
+        for flight in flights:
+            fdata = summary["flights"][flight]
+            real = fdata.get("real", {}).get("real_completed_vehicles") or 0
+            count = fdata.get(key, {}).get("completed_vehicles")
+            rate = 100 * count / real if real else np.nan
+            rates.append(rate)
+            collisions.append(fdata.get(key, {}).get("in_junction_collisions", 0))
+            rows.append(("fig6", flight, key, "completed_as_pct_of_real", rate))
+            rows.append(("fig6", flight, key, "in_junction_collisions", collisions[-1]))
+        ax.bar(offsets, rates, width * 0.92, color=color, label=label)
+        collision_grid.append(collisions)
+    ax.axhline(100, color=COLOR_REAL, linewidth=1.5, linestyle="--", label="Recorded real = 100%")
+    ax.set_xticks(x)
+    ax.set_xticklabels([FLIGHT_LABELS.get(f, f) for f in flights])
+    ax.set_ylabel("Completed vehicles as % of recorded real count")
+    ax.set_title("Simulation completion relative to real traffic", loc="left")
+    ax.legend(frameon=False, fontsize=8, ncol=2)
+    image = cx.imshow(collision_grid, aspect="auto", cmap="YlOrRd", vmin=0)
+    cx.set_xticks(np.arange(len(flights)))
+    cx.set_xticklabels([FLIGHT_LABELS.get(f, f) for f in flights], rotation=25, ha="right")
+    cx.set_yticks(np.arange(len(MODELS)))
+    cx.set_yticklabels([label for _, label, _ in MODELS], fontsize=8)
+    for i, row in enumerate(collision_grid):
+        for j, count in enumerate(row):
+            cx.text(j, i, str(count), ha="center", va="center", color=COLOR_TEXT)
+    cx.set_title("In-junction collisions per run", loc="left")
+    fig.colorbar(image, ax=cx, label="Collision count", fraction=0.046, pad=0.04)
+    fig.tight_layout()
+    fig.savefig(os.path.join(OUTPUT_DIR, "fig6_real_gap_and_collisions.png"))
+    plt.close(fig)
 
-    plt.tight_layout(rect=[0, 0, 1, 0.91])
-    fig_path = os.path.join(OUTPUT_DIR, "fig5_dual_ekf_trajectories.png")
-    plt.savefig(fig_path)
-    plt.close()
 
-
-def generate_all_figures():
-    """Generates all 5 figures and verifies output files."""
-    plot_figure_1()
-    plot_figure_2()
-    plot_figure_3()
-    plot_figure_4()
-    plot_figure_5()
+def generate_all_figures(bench_dir=BENCH_DIR, out_dir=None):
+    global OUTPUT_DIR
+    if out_dir:
+        OUTPUT_DIR = out_dir
+    os.makedirs(OUTPUT_DIR, exist_ok=True)
+    summary, flights = _load(bench_dir)
+    rows = []
+    plot_figure_1(summary, flights, rows)
+    plot_figure_2(summary, flights, rows)
+    plot_figure_3(bench_dir, flights, rows)
+    plot_figure_4(summary, bench_dir, rows)
+    plot_figure_5(summary, bench_dir, flights, rows)
+    plot_figure_6(summary, flights, rows)
+    with open(os.path.join(OUTPUT_DIR, "figure_data.csv"), "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["figure", "flight", "series", "quantity", "value"])
+        w.writerows(rows)
+    print(f"Figures and figure_data.csv written to {OUTPUT_DIR}")
 
 
 if __name__ == "__main__":
-    generate_all_figures()
+    ap = argparse.ArgumentParser(description="Render publication figures from benchmark output.")
+    ap.add_argument("--bench-dir", default=BENCH_DIR)
+    ap.add_argument("--out-dir", default=None, help="default results/figures")
+    a = ap.parse_args()
+    generate_all_figures(a.bench_dir, a.out_dir)

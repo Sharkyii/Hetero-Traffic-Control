@@ -8,7 +8,7 @@ and exponential boundary wall repulsion preventing road departures.
 import math
 from typing import List, Tuple
 import numpy as np
-from simulation.config import METERS_PER_PIXEL
+from simulation.config import METERS_PER_PIXEL, desired_speed_mps
 
 # Physical Constants for Force Integration
 AGENT_MASS = 1000.0                # Nominal vehicle mass (kg)
@@ -33,7 +33,7 @@ def driving_force(car) -> np.ndarray:
     Velocity magnitude is decoupled from orientation to prevent rotational resonance.
     """
     tau = float(getattr(car, "reaction_time", REACTION_TIME))
-    v0_ms = float(car.v_desired) * METERS_PER_PIXEL
+    v0_ms = desired_speed_mps(car)
     speed = float(np.linalg.norm(car.vel))
     drive_scale = float(getattr(car, "drive_force_scale", 1.0))
     target_dir = np.asarray(car.target_dir, dtype=float)

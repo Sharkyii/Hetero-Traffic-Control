@@ -10,7 +10,7 @@ and lateral crossing collision trajectories.
 import math
 from typing import List, Tuple, Optional, Any
 import numpy as np
-from simulation.config import METERS_PER_PIXEL
+from simulation.config import METERS_PER_PIXEL, desired_speed_mps
 
 # Default Empirical Baseline Parameters
 DEFAULT_IDM_S0 = 0.30       # Minimum standstill gap (meters)
@@ -21,7 +21,9 @@ DEFAULT_IDM_DELTA = 4.0     # Acceleration exponent
 LATERAL_THRESHOLD = 1.5     # Lateral lane deviation limit (meters)
 CROSSING_HORIZON_S = 5.0    # Lookahead time horizon for crossing conflict detection (seconds)
 
-# Semantic aliases for calibration and transition physics
+# Live parameter values. calibration.param_space writes calibrated values onto these
+# module globals at runtime, so every function below must read IDM_* (not DEFAULT_IDM_*)
+# at call time; reading DEFAULT_IDM_* silently ignores the calibrated profile.
 IDM_A = DEFAULT_IDM_A
 IDM_B = DEFAULT_IDM_B
 IDM_T = DEFAULT_IDM_T
@@ -169,10 +171,10 @@ def compute_idm_acceleration(v: float, v0: float, g: float, dv: float,
     """
     Evaluates the continuous-time IDM acceleration equation.
     """
-    a_m = DEFAULT_IDM_A if a_max is None else float(a_max)
-    b_m = DEFAULT_IDM_B if b_max is None else float(b_max)
-    t_h = DEFAULT_IDM_T if t_headway is None else float(t_headway)
-    s_0 = DEFAULT_IDM_S0 if s0 is None else float(s0)
+    a_m = IDM_A if a_max is None else float(a_max)
+    b_m = IDM_B if b_max is None else float(b_max)
+    t_h = IDM_T if t_headway is None else float(t_headway)
+    s_0 = IDM_S0 if s0 is None else float(s0)
 
     g = max(g, 1e-3)
     s_star = max(s_0 + v * t_h + v * dv / (2.0 * math.sqrt(a_m * b_m) + 1e-9), s_0)
@@ -196,7 +198,7 @@ def apply_idm(cars: list, road_direction: np.ndarray,
 
     for car in active:
         v = float(np.linalg.norm(car.vel))
-        v0 = float(getattr(car, "v_desired", 15)) * METERS_PER_PIXEL
+        v0 = desired_speed_mps(car)
 
         # 1. Physical same-lane leader
         _, gap_real, dv_real = find_leader(car, active, road_direction)
@@ -204,7 +206,8 @@ def apply_idm(cars: list, road_direction: np.ndarray,
         # 2. Virtual stop-line obstacle during red signal
         gap_stop = float("inf")
         dv_stop = v
-        if red_light:
+        # Slip-road (free-left / same-arm) vehicles never wait for the signal.
+        if red_light and not getattr(car, "free_turn", False):
             stop_car = type("StopCar", (), {
                 "pos": road_direction * stop_line_proj,
                 "vel": np.zeros(2),
@@ -231,10 +234,10 @@ def apply_idm(cars: list, road_direction: np.ndarray,
 
         # Extract vehicle-specific personalized parameters (from Online Dual-EKF if active)
         cp = getattr(car, "custom_params", None)
-        a_m = cp.get("IDM_A", DEFAULT_IDM_A) if cp else DEFAULT_IDM_A
-        b_m = cp.get("IDM_B", DEFAULT_IDM_B) if cp else DEFAULT_IDM_B
-        t_h = cp.get("IDM_T", DEFAULT_IDM_T) if cp else DEFAULT_IDM_T
-        s_0 = cp.get("IDM_S0", DEFAULT_IDM_S0) if cp else DEFAULT_IDM_S0
+        a_m = cp.get("IDM_A", IDM_A) if cp else IDM_A
+        b_m = cp.get("IDM_B", IDM_B) if cp else IDM_B
+        t_h = cp.get("IDM_T", IDM_T) if cp else IDM_T
+        s_0 = cp.get("IDM_S0", IDM_S0) if cp else IDM_S0
 
         # Hard stop threshold at standstill minimum gap
         if g <= s_0:

@@ -1,582 +1,249 @@
 """
-junction_sim_hetero_qc.py — Heterogeneous Queue-Clearing Max-Pressure & Online Vehicle Learner Simulation
+simulation/visualizer.py — interactive real-time view of one model variant on one drone flight,
+drawn like new_sim/sim.py: on the drone photo, every vehicle as a rotated rectangle with its
+real length, width and heading, stop lines coloured by the signal.
 
-Core Architectural Features:
-  1. Heterogeneous Queue-Clearing Max-Pressure Controller (H-QC-MPC):
-     - Exhaustive Service: Holds green until all waiting and approaching vehicles have crossed.
-     - Event-Driven Dynamic Box Clearance: Eliminates the fixed 6.0s all-red timer. Next green
-       turns on the instant the junction box is physically clear of crossing vehicles.
-     - PCU-weighted pressure for mixed Indian urban traffic (IRC standard: 0.4 small, 1.0 med, 2.8 large).
-     - Anti-starvation preemption governor.
-  2. Online Self-Optimizing Heterogeneous Vehicle Learner:
-     - Contextual prior seeding conditioned on vehicle geometry (L, W) and entry velocity.
-     - Dual-EKF online parameter tracking adjusting individual IDM parameters (T_i, a_max_i, s0_i).
-  3. 100% Pure CPU Execution with real-time Pygame telemetry HUD.
+Thin viewer over experiments.evaluate_flight.iter_flight: it runs exactly the simulation the
+benchmark measures (same spawning, routing, slip roads, physics, controller and EKF).
+
+Vehicle fill = class (cyan 2-wheeler, amber car/auto, red bus/truck).
+Outline: white = waiting/driving on its approach or exit road, yellow = crossing the box,
+green = slip-road vehicle (free left turn that never enters the box), blue = stopped.
+Stop lines: green = that arm has green, red = red, amber = all-red clearance.
+
+Keys: SPACE pause/resume, R restart, I toggle vehicle IDs, +/- playback speed,
+      Q or window close to quit.
 
 Usage:
-  python junction_sim_hetero_qc.py --source od4
-  SDL_VIDEODRIVER=dummy python junction_sim_hetero_qc.py --source od4 --max-frames 200
+  python simulation/visualizer.py --source flight_dji0005_21_8 --model model1_h_qc_mpc
 """
 
-import argparse
-import json
 import os
 import sys
 import math
-import time as _time
+import argparse
+
 import numpy as np
 
-# Ensure root directory is on import path
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT_DIR)
 
-# Auto-switch to virtualenv if available
-_venv_python = os.path.abspath(os.path.join(ROOT_DIR, "..", "venv", "bin", "python"))
-if os.path.exists(_venv_python) and sys.executable != _venv_python:
-    try:
-        import pygame
-    except ImportError:
-        os.execv(_venv_python, [_venv_python] + sys.argv)
+import pygame  # noqa: E402
 
-import pygame
+from simulation.config import PIXELS_PER_METER, ENTRY_ROADS  # noqa: E402
+from experiments.evaluate_flight import iter_flight, MODEL_NAMES  # noqa: E402
 
-from simulation.config import (
-    PIXELS_PER_METER, METERS_PER_PIXEL, DT, FPS,
-    VEHICLE_PARAMS, FORCES_ENABLED, STOP_BUFFER_METERS,
-    ENTRY_ROADS, EXIT_ROADS, WIDTH, HEIGHT,
-)
-from simulation.data_loader import DataLoader
-from models.potential_fields import compute_all_forces
-from models.idm import apply_idm, find_crossing_threat, CROSSING_HORIZON_S
-from models.vehicle_classifier import classify_vehicle
-from controllers.max_pressure import (
-    HeteroQueueClearingController,
-    ENTRY_ROADS, ALL_EXITS, DEFAULT_PCU_WEIGHTS
-)
-from models.vehicle_learner import VehicleOnlineLearner
-from calibration import param_profile
-from simulation.road_geometry import (
-    is_point_in_polygon, calculate_road_direction, _segment_intersect,
-    make_car, clear_forces, _clamp_to_boundary, _strip_collision_forces,
-    _resolve_collision_positions, sim_step, _clip_movement_for_collision,
-)
-import simulation.road_geometry as RT
+LABELS = {
+    "baseline_fixed_time": "Fixed-time (20 s green, 6 s all-red)",
+    "baseline_max_pressure": "Max-pressure (6 s all-red)",
+    "model1_h_qc_mpc": "H-QC-MPC (event-driven clearance)",
+    "model2_vehicle_online_learner": "H-QC-MPC + online EKF drivers",
+}
+CLASS_COL = {"small": (56, 189, 248), "medium": (245, 158, 11), "large": (239, 68, 68)}
+DEFAULT_BG = [
+    os.path.join(ROOT_DIR, "data", "metadata", "overlay_middle.png"),
+    os.path.join(os.path.dirname(ROOT_DIR), "Traffic-Modelling-", "new_sim", "overlay_middle.png"),
+]
+# Crop of the 2688 x 1512 drone frame that contains the junction and its approaches.
+CROP = (650, 150, 2350, 1300)   # x0, y0, x1, y1 in original drone pixels
 
 
-ROAD_COLOR_GREEN = (0, 200, 0)
-ROAD_COLOR_RED = (200, 0, 0)
-MIDDLE_COLOR = (140, 140, 140)
-ARROW_COLOR = (255, 255, 255)
+def load_background(path, scale, dim):
+    if not path or not os.path.exists(path):
+        return None
+    img = pygame.image.load(path).convert()
+    x0, y0, x1, y1 = CROP
+    img = img.subsurface(pygame.Rect(x0, y0, x1 - x0, y1 - y0)).copy()
+    img = pygame.transform.smoothscale(img, (int((x1 - x0) * scale), int((y1 - y0) * scale)))
+    shade = pygame.Surface(img.get_size())
+    shade.fill((0, 0, 0))
+    shade.set_alpha(int(255 * dim))
+    img.blit(shade, (0, 0))
+    return img
 
 
-def load_roads():
-    json_path = os.path.join(ROOT_DIR, "data", "metadata", "intersection_roads.json")
-    if not os.path.exists(json_path):
-        json_path = os.path.join(ROOT_DIR, "picked_roads.json")
-    data = json.load(open(json_path))
-    roads = {r["road"]: r for r in data if r["road"] != "middle"}
-    middle = next((r for r in data if r["road"] == "middle"), None)
-    return roads, middle
-
-
-
-def which_road(x, y, roads, allowed=None):
-    for num, r in roads.items():
-        if allowed is not None and num not in allowed:
-            continue
-        if is_point_in_polygon((x, y), r["polygon"]):
-            return num
-    return None
-
-
-def compute_real_exits(csv_path, source, turning_movements_path, cfg, offset):
-    import csv
-    if not os.path.exists(turning_movements_path) or not os.path.exists(csv_path):
-        return {}
-    cache_path = os.path.join(os.path.dirname(csv_path), f".cache_real_exits_{source}.json")
-    if os.path.exists(cache_path):
-        try:
-            with open(cache_path, "r") as f:
-                raw = json.load(f)
-                return {int(k): (v[0], v[1]) for k, v in raw.items()}
-        except Exception:
-            pass
-    with open(csv_path, newline="") as f:
-        rows = list(csv.DictReader(f))
-    from collections import defaultdict
-    tracks = defaultdict(list)
-    for r in rows:
-        tracks[int(r["track_id"])].append(r)
-    with open(turning_movements_path) as f:
-        turning_data = json.load(f)
-    movements = {m["track_id"]: m for m in turning_data.get("movements", [])}
-    real_exits = {}
-    for tid, m_info in movements.items():
-        dest_road = m_info.get("dest_road")
-        if dest_road is None or dest_road not in cfg or tid not in tracks:
-            continue
-        rc = cfg[dest_road]
-        stop_left = rc["stop_left"]
-        lat_vec = rc["lateral_vec"]
-        lat_w2 = float(np.dot(lat_vec, lat_vec))
-        if lat_w2 < 1e-4:
-            continue
-
-        pts_m = np.array([[(float(r["x"]) + offset[0]) * METERS_PER_PIXEL,
-                           (float(r["y"]) + offset[1]) * METERS_PER_PIXEL] for r in tracks[tid]])
-        dists = []
-        for pt in pts_m:
-            t = np.clip(np.dot(pt - stop_left, lat_vec) / lat_w2, 0.0, 1.0)
-            proj = stop_left + t * lat_vec
-            dists.append(np.linalg.norm(pt - proj))
-        min_idx = np.argmin(dists)
-        if dists[min_idx] < 3.0:
-            s_exit = float(np.dot(pts_m[min_idx] - stop_left, lat_vec) / lat_w2)
-            real_exits[tid] = (dest_road, float(np.clip(s_exit, 0.05, 0.95)))
-        else:
-            real_exits[tid] = (dest_road, None)
-    try:
-        with open(cache_path, "w") as f:
-            json.dump({str(k): list(v) for k, v in real_exits.items()}, f)
-    except Exception:
-        pass
-    return real_exits
-
-
-def get_natural_resting_yaw(track_id: int) -> float:
-    h = (int(track_id) * 2654435761) & 0xFFFFFFFF
-    sign = 1.0 if (h & 1) else -1.0
-    deg = 3.0 + float((h >> 1) % 41) * 0.1
-    return math.radians(sign * deg)
-
-
-def build_road_config(roads, offset):
-    cfg = {}
-    for num, r in roads.items():
-        poly = r["polygon"]
-        red_line = r["redLine"]
-        direction = calculate_road_direction(poly, red_line)
-
-        if num in [1, 3, 5, 7]:
-            direction = -direction
-
-        shifted = [(p[0] + offset[0], p[1] + offset[1]) for p in poly]
-        all_edges = [
-            (np.array(shifted[i]) * METERS_PER_PIXEL,
-             np.array(shifted[(i + 1) % len(shifted)]) * METERS_PER_PIXEL)
-            for i in range(len(shifted))
-        ]
-        boundaries = []
-        for p1, p2 in all_edges:
-            edge_vec = p2 - p1
-            n = np.linalg.norm(edge_vec)
-            if n < 1e-9:
-                continue
-            alignment = abs(float(np.dot(edge_vec / n, direction)))
-            if alignment > 0.5:
-                boundaries.append((p1, p2))
-
-        road_projs = [p[0] * direction[0] + p[1] * direction[1] for p in poly]
-        raw_max_proj = max(road_projs)
-
-        rl_shifted = [(p[0] + offset[0], p[1] + offset[1]) for p in red_line]
-        stop_p1 = np.array(rl_shifted[0]) * METERS_PER_PIXEL
-        stop_p2 = np.array(rl_shifted[1]) * METERS_PER_PIXEL
-        rl_mid_shifted = np.mean(rl_shifted, axis=0)
-        stop_line_proj_m = (rl_mid_shifted[0] * direction[0] + rl_mid_shifted[1] * direction[1]) * METERS_PER_PIXEL
-
-        v_right = np.array([-direction[1], direction[0]])
-        if np.dot(stop_p2 - stop_p1, v_right) > 0:
-            stop_left, stop_right = stop_p1, stop_p2
-        else:
-            stop_left, stop_right = stop_p2, stop_p1
-        lateral_vec = stop_right - stop_left
-
-        cfg[num] = {
-            "direction": direction,
-            "boundaries": boundaries,
-            "polygon": poly,
-            "polygon_m": [np.array(p) * METERS_PER_PIXEL for p in shifted],
-            "red_line": red_line,
-            "raw_max_proj": raw_max_proj,
-            "stop_p1": stop_p1,
-            "stop_p2": stop_p2,
-            "stop_left": stop_left,
-            "stop_right": stop_right,
-            "lateral_vec": lateral_vec,
-            "lane_width_m": float(np.linalg.norm(lateral_vec)),
-            "stop_line_proj_m": stop_line_proj_m,
-        }
-    return cfg
+def draw_vehicle(screen, car, pos, theta, to_screen, scale, show_id, font):
+    px = pos * PIXELS_PER_METER - car._offset
+    cx, cy = to_screen(px[0], px[1])
+    L = max(4, int(car.length_px * scale))
+    W = max(3, int(car.width_px * scale))
+    surf = pygame.Surface((L, W), pygame.SRCALPHA)
+    pygame.draw.rect(surf, CLASS_COL.get(car.vehicle_class, (200, 200, 200)), (0, 0, L, W), border_radius=3)
+    speed = float(np.linalg.norm(car.vel))
+    if getattr(car, "free_turn", False) and car.state == "transit":
+        edge = (74, 222, 128)
+    elif car.state == "transit":
+        edge = (250, 204, 21)
+    elif speed < 0.1:
+        edge = (59, 130, 246)
+    else:
+        edge = (255, 255, 255)
+    pygame.draw.rect(surf, edge, (0, 0, L, W), 2, border_radius=3)
+    rot = pygame.transform.rotate(surf, -math.degrees(theta))
+    screen.blit(rot, rot.get_rect(center=(cx, cy)))
+    if show_id:
+        t = font.render(str(car.track_id), True, (255, 255, 255))
+        screen.blit(t, t.get_rect(center=(cx, cy)))
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Heterogeneous Queue-Clearing Max-Pressure & Online Learner Sim.")
-    parser.add_argument("--source", default="od4", help="Data source folder name (e.g. od4)")
-    parser.add_argument("--profile", default="params_profiles/calibrated_hetero.json", help="Calibrated parameter profile")
-    parser.add_argument("--max-frames", type=int, default=0, help="Exit after N frames (0 = run indefinitely)")
-    parser.add_argument("--fps", type=int, default=30, help="Display FPS target")
-    args = parser.parse_args()
+    p = argparse.ArgumentParser(description="Interactive junction simulation viewer (sim.py style).")
+    p.add_argument("--source", default="flight_dji0005_21_8", help="flight name in data/trajectories")
+    p.add_argument("--model", default="model2_vehicle_online_learner", choices=MODEL_NAMES)
+    p.add_argument("--profile", default=os.path.join(ROOT_DIR, "calibration", "profiles", "universal_profile.json"))
+    p.add_argument("--max-frames", type=int, default=0, help="stop after N frames (0 = whole recording)")
+    p.add_argument("--fps", type=float, default=4.0, help="simulation steps per second; one step = 0.25 s, so 4 = real time")
+    p.add_argument("--scale", type=float, default=0.75, help="window scale relative to drone pixels")
+    p.add_argument("--background", default=None, help="drone image aligned with the trajectories (2688x1512)")
+    p.add_argument("--dim", type=float, default=0.35, help="darken the background 0..1 so vehicles stand out")
+    p.add_argument("--ids", action="store_true", help="show vehicle IDs from the start (toggle with I)")
+    p.add_argument("--no-paths", action="store_true", help="hide transit paths at start (toggle with P)")
+    args = p.parse_args()
 
-    # Load calibrated parameters
-    prof_path = os.path.join(ROOT_DIR, args.profile) if args.profile else os.path.join(ROOT_DIR, "calibration", "profiles", "universal_profile.json")
-    if os.path.exists(prof_path):
-        print(f"[Init] Loading calibrated parameters from {prof_path}...", flush=True)
-        param_profile.apply_from_file(prof_path)
-
-    roads, middle = load_roads()
-    csv_path = os.path.join(ROOT_DIR, "data", "trajectories", f"{args.source}.csv")
-    if not os.path.exists(csv_path):
-        csv_path = os.path.join(ROOT_DIR, "segments_new_versions", args.source, "full_data.csv")
-    if not os.path.exists(csv_path):
-        csv_path = os.path.join(ROOT_DIR, "segments", args.source, "full_data.csv")
-    if not os.path.exists(csv_path):
-        raise FileNotFoundError(f"Cannot find trajectory CSV dataset for source '{args.source}'.")
-
-    loader = DataLoader(csv_path)
-
-    all_pts = [p for r in roads.values() for p in r["polygon"]]
-    if middle:
-        all_pts += middle["polygon"]
-    xs = [p[0] for p in all_pts]
-    ys = [p[1] for p in all_pts]
-    offset = np.array([-min(xs) + 40, -min(ys) + 40])
-
-    turning_path = os.path.join(ROOT_DIR, "data", "metadata", "turning_movements.json")
-    if not os.path.exists(turning_path):
-        turning_path = os.path.join(ROOT_DIR, "turning_movements.json")
-    cfg = build_road_config(roads, offset)
-    real_exits = compute_real_exits(csv_path, args.source, turning_path, cfg, offset)
-
-
-    # Initialize Controllers
-    signal_controller = HeteroQueueClearingController(
-        entry_roads=ENTRY_ROADS,
-        exit_roads=ALL_EXITS,
-        min_hold_frames=8,
-        max_starvation_frames=240,
-        starvation_pcu_threshold=15.0,
-        min_clearance_frames=2,
-    )
-    vehicle_learner = VehicleOnlineLearner(learning_rate=1.0)
-
-    # Pure CPU Pygame Initialization
     pygame.init()
-    view_w, view_h = 1000, 750
+    x0, y0, x1, y1 = CROP
+    scale = args.scale
+    view_w, view_h = int((x1 - x0) * scale), int((y1 - y0) * scale) + 46
     screen = pygame.display.set_mode((view_w, view_h), pygame.DOUBLEBUF)
-    pygame.display.set_caption("Heterogeneous Queue-Clearing MP & Online Learner (Pure CPU)")
+    pygame.display.set_caption(f"Sim [{args.model}] {args.source} | SPACE=pause  R=reset  I=ids  P=paths  +/-=speed  Q=quit")
     clock = pygame.time.Clock()
-    font = pygame.font.SysFont("monospace", 14)
-    font_bold = pygame.font.SysFont("monospace", 15, bold=True)
+    f = pygame.font.SysFont("Arial", 18)
+    fb = pygame.font.SysFont("Arial", 18, bold=True)
+    fid = pygame.font.SysFont("Arial", 11, bold=True)
 
-    dt_sim = 1.0 / 4.0  # 4 FPS simulation tick (0.25s)
-    sim_frame = 100
-    cars = []
-    paused = False
-    running = True
+    bg_path = args.background or next((b for b in DEFAULT_BG if os.path.exists(b)), None)
+    bg = load_background(bg_path, scale, args.dim)
 
-    print("\n=======================================================", flush=True)
-    print(" H-QC-MPC & Online Vehicle Learner Simulation Started", flush=True)
-    print(" Mode: Pure CPU (Exhaustive Queue Clearing + Dynamic Clearance)", flush=True)
-    print("=======================================================\n", flush=True)
+    def to_screen(px, py):
+        return (int((px - x0) * scale), int((py - y0) * scale))
 
-    while running:
-        for event in pygame.event.get():
-            if event.type == pygame.QUIT or (event.type == pygame.KEYDOWN and event.key == pygame.K_q):
-                running = False
-            elif event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE:
-                paused = not paused
-
-        if not paused:
-            # 1. Spawn vehicles from drone dataset
-            new_records = loader.get_cars_for_frame(sim_frame)
-            for r in new_records:
-                tid = int(r["track_id"])
-                if any(c.track_id == tid for c in cars):
-                    continue
-                orig_x, orig_y = float(r["x"]), float(r["y"])
-                px_x = orig_x + offset[0]
-                px_y = orig_y + offset[1]
-                road_num = which_road(orig_x, orig_y, roads, allowed=ENTRY_ROADS)
-                if road_num is None:
-                    continue
-
-                raw_w = float(r.get("w", r.get("width", 20)))
-                raw_h = float(r.get("h", r.get("height", 40)))
-                v_class = classify_vehicle(raw_w, raw_h)
-                vp = VEHICLE_PARAMS[v_class]
-                rc = cfg[road_num]
-
-                raw_spd = float(r.get("robust_speed", r.get("speed", 0.0)))
-                init_spd = float(np.clip(raw_spd * METERS_PER_PIXEL, 0.0, vp['desired_speed']))
-
-                car = make_car(tid, px_x, px_y, rc["direction"] * init_spd,
-                               vp['desired_speed'], max(raw_w, raw_h), min(raw_w, raw_h),
-                               offset[0], offset[1], rc["direction"], vp)
-                car.current_road = road_num
-                car.entry_road = road_num
-                car.state = 'entry'
-                car.dest_road = None
-                car.vehicle_class = v_class
-                car.track_id = tid
-                car.resting_yaw_offset = get_natural_resting_yaw(tid)
-
-                # Register with Online Learner to assign personalized parameters
-                custom_params = vehicle_learner.register_vehicle(
-                    veh_id=tid,
-                    veh_class=v_class,
-                    length_px=max(raw_w, raw_h),
-                    width_px=min(raw_w, raw_h),
-                    v_entry=float(np.linalg.norm(car.vel)) if hasattr(car, 'vel') else 0.0,
-                    meters_per_pixel=METERS_PER_PIXEL
-                )
-                car.custom_params = custom_params
-                cars.append(car)
-
-            sim_frame += 1
-
-            # 2. Identify In-Junction Crossing Vehicles (Box Occupancy)
-            transit_cars = [c for c in cars if c.active and c.state == 'transit']
-            box_occupied = len(transit_cars) > 0
-
-            # 3. Heterogeneous Queue and Approach Aggregation
-            queue_hetero = {rn: {'small': 0, 'medium': 0, 'large': 0} for rn in ENTRY_ROADS}
-            approach_hetero = {rn: {'small': 0, 'medium': 0, 'large': 0} for rn in ENTRY_ROADS}
-            exit_hetero = {rn: {'small': 0, 'medium': 0, 'large': 0} for rn in ALL_EXITS}
-
-            for car in cars:
-                if not car.active:
-                    continue
-                v_cls = getattr(car, 'vehicle_class', 'medium')
-                if car.state == 'entry' and car.current_road in ENTRY_ROADS:
-                    rc = cfg[car.current_road]
-                    d_to_stop = rc["stop_line_proj_m"] - float(np.dot(car.pos, rc["direction"]))
-                    if 0.0 <= d_to_stop <= 45.0:
-                        spd = float(np.linalg.norm(car.vel))
-                        if spd < 0.8 or getattr(car, 'stopped_at_line', False):
-                            queue_hetero[car.current_road][v_cls] += 1
-                        elif d_to_stop <= 14.0:
-                            approach_hetero[car.current_road][v_cls] += 1
-                elif car.current_road in ALL_EXITS:
-                    exit_hetero[car.current_road][v_cls] += 1
-
-            # 4. Step H-QC-MPC Controller
-            signal_controller.step(
-                queue_data=queue_hetero,
-                approach_data=approach_hetero,
-                exit_data=exit_hetero,
-                box_occupied=box_occupied
-            )
-
-            # 5. Entry Road Microscopic Forces & Physics
-            by_road = {}
-            for car in cars:
-                if car.active and car.state == 'entry':
-                    by_road.setdefault(car.current_road, []).append(car)
-
-            for road_num, road_cars in by_road.items():
-                road_is_green = signal_controller.is_green(road_num)
-                if road_is_green:
-                    for car in road_cars:
-                        car.stopped_at_line = False
-
-                for car in road_cars:
-                    px = car.pos * PIXELS_PER_METER
-                    orig = (px[0] - offset[0], px[1] - offset[1])
-                    rc = cfg[car.current_road]
-                    car_proj = orig[0] * rc["direction"][0] + orig[1] * rc["direction"][1]
-                    car.trajectory.append({'frame_num': sim_frame, 'x': orig[0], 'y': orig[1]})
-                    clear_forces(car)
-                    compute_all_forces(car, [c for c in road_cars if c is not car],
-                                       rc["boundaries"], FORCES_ENABLED,
-                                       red_light=(not road_is_green), car_proj=car_proj,
-                                       stop_line=(rc["stop_p1"], rc["stop_p2"]),
-                                       road_direction=rc["direction"])
-                    road_dir = rc["direction"] / (np.linalg.norm(rc["direction"]) + 1e-9)
-                    road_lat = np.array([-road_dir[1], road_dir[0]])
-                    f_lat = np.dot(car.F_total, road_lat) * road_lat
-                    f_fwd = max(100.0, np.dot(car.F_drive, road_dir)) * road_dir
-                    car.F_steer = f_fwd + f_lat
-
-            # 6. IDM Car Following (with personalized custom_params per vehicle)
-            crossing_pool_cars = [c for c in cars if c.active and c.state in ('entry', 'transit')]
-            for road_num, road_cars in by_road.items():
-                rc = cfg[road_num]
-                red_light = not signal_controller.is_green(road_num)
-                apply_idm(road_cars, road_direction=rc["direction"],
-                          stop_line_proj=rc["stop_line_proj_m"], red_light=red_light, dt=dt_sim,
-                          crossing_pool=crossing_pool_cars)
-
-            # 7. Kinematic Update & Stop-Line Advance
-            move_snapshot_by_road = {rn: [(c, c.pos.copy(), c.radius) for c in rc_cars]
-                                     for rn, rc_cars in by_road.items()}
-
-            for car in cars:
-                if not car.active or car.state != 'entry':
-                    continue
-                car.stopped_at_line = False
-                rc = cfg[car.current_road]
-                spd = float(np.linalg.norm(car.vel))
-                base_road_angle = math.atan2(rc["direction"][1], rc["direction"][0])
-
-                if car.current_road in ENTRY_ROADS:
-                    if spd > 1e-4:
-                        desired_angle = math.atan2(car.F_steer[1], car.F_steer[0])
-                        ang_diff = math.atan2(math.sin(desired_angle - base_road_angle),
-                                              math.cos(desired_angle - base_road_angle))
-                        ang_diff = np.clip(ang_diff, -math.radians(5.0), math.radians(5.0))
-                        desired_angle = base_road_angle + ang_diff
-                        err = math.atan2(math.sin(desired_angle - car.theta),
-                                         math.cos(desired_angle - car.theta))
-                        if abs(err) > math.radians(0.5):
-                            max_turn = float(np.clip(spd * math.radians(1.0) + math.radians(0.3),
-                                                     math.radians(0.2), math.radians(1.0)))
-                            w = float(np.clip(err * 0.18, -max_turn, max_turn))
-                            car.theta += w
-
-                    theta_dev = math.atan2(math.sin(car.theta - base_road_angle),
-                                           math.cos(car.theta - base_road_angle))
-                    if abs(theta_dev) > math.radians(5.0):
-                        car.theta = base_road_angle + np.clip(theta_dev, -math.radians(5.0), math.radians(5.0))
-
-                delta = np.array([spd * math.cos(car.theta), spd * math.sin(car.theta)]) * dt_sim
-                others = [(pos, r) for c2, pos, r in move_snapshot_by_road.get(car.current_road, []) if c2 is not car]
-                t = _clip_movement_for_collision(car.pos, delta, car.radius, others)
-                car.pos += delta * t
-                car.vel = np.array([spd * math.cos(car.theta), spd * math.sin(car.theta)])
-
-                orig = (car.pos[0] * PIXELS_PER_METER - offset[0],
-                        car.pos[1] * PIXELS_PER_METER - offset[1])
-                proj = orig[0] * rc["direction"][0] + orig[1] * rc["direction"][1]
-                left_road = proj > rc["raw_max_proj"] + 50 or not is_point_in_polygon(orig, rc["polygon"])
-
-                if car.current_road not in ENTRY_ROADS:
-                    if left_road:
-                        car.active = False
-                        vehicle_learner.deregister_vehicle(car.track_id)
-                    continue
-
-                red_light = not signal_controller.is_green(car.current_road)
-                car_proj_m = float(np.dot(car.pos, rc["direction"]))
-                stop_m = rc["stop_line_proj_m"]
-
-                if red_light:
-                    if car_proj_m >= stop_m - 0.5 or left_road:
-                        overshoot = car_proj_m - (stop_m - 0.5)
-                        if overshoot > 0:
-                            car.pos -= rc["direction"] * overshoot
-                        car.vel = np.zeros(2)
-                        car.F_total = np.zeros(2)
-                        car.stopped_at_line = True
-                        continue
-
-                _clamp_to_boundary(car, rc["boundaries"])
-
-                if not left_road:
-                    continue
-
-                # Transition to Transit
-                e_left, e_right = rc["stop_left"], rc["stop_right"]
-                e_vec = rc["lateral_vec"]
-                e_w2 = float(np.dot(e_vec, e_vec))
-                s_raw = float(np.clip(np.dot(car.pos - e_left, e_vec) / e_w2, 0.05, 0.95)) if e_w2 > 1e-4 else 0.5
-
-                ROUTES = {2: {"straight": 5, "left": 3, "right": 7},
-                          4: {"straight": 7, "left": 5, "right": 1},
-                          6: {"straight": 1, "left": 7, "right": 3},
-                          8: {"straight": 3, "left": 1, "right": 5}}
-                r_opts = ROUTES.get(car.current_road, {"straight": 5, "left": 3, "right": 7})
-
-                dest_info = real_exits.get(car.track_id)
-                if dest_info is not None:
-                    dest, real_s = dest_info
-                    s_exit = real_s if real_s is not None else s_raw
-                else:
-                    dest = r_opts["straight"]
-                    s_exit = s_raw
-
-                if dest is not None and dest in cfg:
-                    entrance_point_m = (cfg[dest]["stop_p1"] + cfg[dest]["stop_p2"]) / 2.0
-                    RT.start_transit(car, dest, entrance_point_m, cfg, s_override=s_exit, sim_frame=sim_frame)
-                else:
-                    car.active = False
-                    vehicle_learner.deregister_vehicle(car.track_id)
-
-            # 8. Transit Simulation & Arrival
-            middle_boundaries = []
-            transit_cars = [c for c in cars if c.active and c.state == 'transit']
-            just_arrived = []
-            for car in transit_cars:
-                if RT.check_arrival(car, cfg[car.dest_road]["polygon_m"]):
-                    dest_rc = cfg[car.dest_road]
-                    car.current_road = car.dest_road
-                    car.state = 'entry'
-                    car.target_dir = dest_rc["direction"].copy()
-                    just_arrived.append(car)
-
-            active_transit = [c for c in cars if c.active and c.state == 'transit']
-            RT.step_transit(active_transit, middle_boundaries, FORCES_ENABLED, all_cars=cars, ghost_leaders=just_arrived)
-            cars = [c for c in cars if c.active]
-
-        # 9. Rendering & HUD
-        screen.fill((30, 30, 30))
-        # Draw roads
-        for num, r in roads.items():
-            pts = [(int(p[0] + offset[0]), int(p[1] + offset[1])) for p in r["polygon"]]
-            is_grn = signal_controller.is_green(num)
-            color = (30, 90, 30) if is_grn else (90, 30, 30) if num in ENTRY_ROADS else (50, 50, 50)
-            pygame.draw.polygon(screen, color, pts)
-            pygame.draw.polygon(screen, (100, 100, 100), pts, 2)
-
-        # Draw middle box
-        if middle:
-            m_pts = [(int(p[0] + offset[0]), int(p[1] + offset[1])) for p in middle["polygon"]]
-            box_col = (120, 90, 30) if box_occupied else (60, 60, 60)
-            pygame.draw.polygon(screen, box_col, m_pts, 2)
-
-        # Draw cars
-        for car in cars:
-            if not car.active:
-                continue
-            cx = int(car.pos[0] * PIXELS_PER_METER)
-            cy = int(car.pos[1] * PIXELS_PER_METER)
-            col = (60, 200, 255) if car.vehicle_class == 'small' else (255, 200, 50) if car.vehicle_class == 'medium' else (255, 80, 80)
-            pygame.draw.circle(screen, col, (cx, cy), max(3, int(car.radius * PIXELS_PER_METER)))
-
-        # Telemetry HUD
-        hud_bg = pygame.Surface((440, 150))
-        hud_bg.set_alpha(220)
-        hud_bg.fill((10, 10, 10))
-        screen.blit(hud_bg, (10, 10))
-
-        status_txt = font_bold.render(f"STATUS: {signal_controller.phase_status}", True, (255, 255, 0))
-        box_txt = font.render(f"BOX OCCUPANCY: {'OCCUPIED (' + str(len(transit_cars)) + ' cars)' if box_occupied else 'CLEAR'}", True,
-                              (255, 100, 100) if box_occupied else (100, 255, 100))
-        saved_txt = font.render(f"SAVED ALL-RED: {signal_controller.saved_clearance_frames/4:.1f}s vs 6.0s fixed timer", True, (100, 255, 255))
-        switches_txt = font.render(f"PHASE SWITCHES: {signal_controller.total_phase_switches} | PREEMPTIONS: {signal_controller.preemption_events}", True, (200, 200, 200))
-
-        v_stats = vehicle_learner.get_summary_stats()
-        learner_txt = font.render(f"ONLINE LEARNERS ({v_stats['active_learners']}): T={v_stats['mean_T']:.2f}s, a={v_stats['mean_A']:.2f}m/s2", True, (150, 255, 150))
-
-        screen.blit(status_txt, (18, 16))
-        screen.blit(box_txt, (18, 42))
-        screen.blit(saved_txt, (18, 68))
-        screen.blit(switches_txt, (18, 94))
-        screen.blit(learner_txt, (18, 120))
-
+    def start():
+        screen.fill((20, 20, 20))
+        if bg:
+            screen.blit(bg, (0, 0))
+        msg = fb.render(f"Loading {args.source} and building the simulation...", True, (255, 255, 255))
+        screen.blit(msg, msg.get_rect(center=(view_w // 2, view_h // 2)))
         pygame.display.flip()
-        if os.environ.get("SDL_VIDEODRIVER") != "dummy" and args.fps > 0:
-            clock.tick(args.fps)
+        pygame.event.pump()
+        return iter_flight(args.model, args.source, args.max_frames or None, args.profile, progress=False)
 
-        if (sim_frame - 100) % 25 == 0:
-            print(f"[Frame {sim_frame - 100:3d}] {signal_controller.phase_status} | Box: {'OCCUPIED' if box_occupied else 'CLEAR'} | Active Cars: {len(cars)} | Saved Clearance: {signal_controller.saved_clearance_frames / 4.0:.1f}s", flush=True)
+    sim, fv, result = start(), None, None
+    paused, running, show_id, fps = False, True, args.ids, args.fps
+    show_paths = not args.no_paths
+    prev = {}     # id(car) -> (car, pos, theta) at the previous sim step, for smooth in-between drawing
+    acc = 0.0     # wall time since the last sim step
+    while running:
+        dt_wall = clock.tick(60) / 1000.0
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                running = False
+            elif event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_q:
+                    running = False
+                elif event.key == pygame.K_SPACE:
+                    paused = not paused
+                elif event.key == pygame.K_r:
+                    sim, fv, result, paused, prev, acc = start(), None, None, False, {}, 0.0
+                elif event.key == pygame.K_i:
+                    show_id = not show_id
+                elif event.key == pygame.K_p:
+                    show_paths = not show_paths
+                elif event.key in (pygame.K_PLUS, pygame.K_EQUALS, pygame.K_KP_PLUS):
+                    fps = min(60.0, fps * 1.5)
+                elif event.key in (pygame.K_MINUS, pygame.K_KP_MINUS):
+                    fps = max(0.5, fps / 1.5)
+        if not paused and result is None:
+            acc += dt_wall
+        if (fv is None or acc >= 1.0 / fps) and result is None:
+            acc = 0.0 if fv is None else min(acc - 1.0 / fps, 1.0 / fps)
+            if fv is not None:
+                prev = {id(c): (c, c.pos.copy(), float(c.theta)) for c in fv.cars if c.active}
+            try:
+                fv = next(sim)
+            except StopIteration as done:
+                result = done.value
+                paused = True
+        if fv is None:
+            continue
 
-        if args.max_frames > 0 and sim_frame >= 100 + args.max_frames:
-            break
+        # ── draw ──────────────────────────────────────────────────────────────
+        screen.fill((40, 40, 40))
+        if bg:
+            screen.blit(bg, (0, 0))
+        off = np.asarray(fv.offset, dtype=float)
+        ctrl = fv.controller
+        clearing = ctrl.phase_state != "green"
 
-    print(f"\n[Completed] Simulated {sim_frame - 100} frames.")
-    print(f"Total Phase Switches: {signal_controller.total_phase_switches}")
-    print(f"Total All-Red Time Saved vs 6.0s Timer: {signal_controller.saved_clearance_frames / 4.0:.2f} seconds")
+        # box outline, amber while occupied
+        if fv.middle:
+            pygame.draw.polygon(screen, (250, 204, 21) if fv.box_occupied else (148, 163, 184),
+                                [to_screen(*q) for q in fv.middle["polygon"]], 2)
+        # stop lines, coloured like sim.py
+        for num, r in fv.roads.items():
+            if num not in ENTRY_ROADS or "redLine" not in r:
+                continue
+            if clearing:
+                col = (245, 158, 11)
+            else:
+                col = (0, 255, 0) if num == ctrl.active_arm else (255, 0, 0)
+            a, b = r["redLine"][0], r["redLine"][1]
+            pygame.draw.line(screen, col, to_screen(*a), to_screen(*b), 5)
+            mid = to_screen(*np.mean([a, b], axis=0))
+            screen.blit(fb.render(str(num), True, col), (mid[0] + 6, mid[1] + 6))
+
+        # Bezier / recorded transit paths of vehicles crossing the box (remaining part only)
+        if show_paths:
+            for car in fv.cars:
+                path = getattr(car, "transit_path", None)
+                if not car.active or car.state != "transit" or path is None or len(path) < 2:
+                    continue
+                k = min(int(getattr(car, "transit_path_idx", 0)), len(path) - 2)
+                pts = [to_screen(*(q * PIXELS_PER_METER - off)) for q in path[k:]]
+                col = (74, 222, 128) if getattr(car, "free_turn", False) else (250, 204, 21)
+                pygame.draw.lines(screen, col, False, pts, 2)
+                pygame.draw.circle(screen, col, pts[-1], 4)
+
+        for car in fv.cars:
+            if car.active:
+                car._offset = off
+                pos, th = car.pos, float(car.theta)
+                # Interpolate only if the stored entry is this very object (ids of removed cars
+                # get reused by new ones) and it did not jump (e.g. held at a red stop line).
+                ent = prev.get(id(car))
+                if ent is not None and ent[0] is car and result is None \
+                        and float(np.linalg.norm(car.pos - ent[1])) < 5.0:
+                    a = min(1.0, acc * fps)
+                    _, p0, t0 = ent
+                    pos = p0 + (car.pos - p0) * a
+                    th = t0 + math.atan2(math.sin(th - t0), math.cos(th - t0)) * a
+                draw_vehicle(screen, car, pos, th, to_screen, scale, show_id, fid)
+
+        # status bar (bottom, like sim.py)
+        sig = "ALL-RED CLEARANCE" if clearing else f"GREEN arm {ctrl.active_arm}"
+        in_box = sum(1 for c in fv.cars if c.active and c.state == "transit" and not getattr(c, "free_turn", False))
+        stopped_box = sum(1 for c in fv.cars if c.active and c.state == "transit" and np.linalg.norm(c.vel) < 0.1)
+        line1 = (f"[{args.model}] {args.source} | t={fv.sim_frame / 4:6.1f}s | {sig} | "
+                 f"cars {sum(1 for c in fv.cars if c.active)} | in box {in_box} (stopped {stopped_box}) | "
+                 f"queued {sum(fv.queues.values())} | speed x{fps / 4:.2f}" + ("  [PAUSED]" if paused else ""))
+        line2 = (f"COMPLETED {fv.completed}   |   clearance saved vs 6 s: "
+                 f"{getattr(ctrl, 'saved_clearance_frames', 0) / 4:.1f}s")
+        if fv.learner is not None:
+            st = fv.learner.get_summary_stats()
+            line2 += f"   |   EKF mean T={st.get('mean_T', 0):.2f}s a={st.get('mean_A', 0):.2f}m/s2"
+        if result is not None:
+            m = result[0]
+            line2 = (f"FINISHED: completed {m['completed_vehicles']} (real {m['real_completed_vehicles']}), "
+                     f"time in system {m['mean_time_in_system_s']:.1f}s (real {m['real_mean_time_in_system_s']:.1f}s)"
+                     f"   |   R = replay, Q = quit")
+        pygame.draw.rect(screen, (15, 15, 15), (0, view_h - 46, view_w, 46))
+        screen.blit(f.render(line1, True, (255, 255, 255)), (10, view_h - 44))
+        screen.blit(fb.render(line2, True, (255, 255, 0)), (10, view_h - 23))
+        pygame.display.flip()
+
+    if result is not None:
+        m = result[0]
+        print(f"[{args.model}] {args.source}: completed {m['completed_vehicles']} (real {m['real_completed_vehicles']}), "
+              f"mean time in system {m['mean_time_in_system_s']:.1f} s (real {m['real_mean_time_in_system_s']:.1f} s)")
     pygame.quit()
 
 

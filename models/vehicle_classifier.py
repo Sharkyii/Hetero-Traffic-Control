@@ -12,7 +12,7 @@ import math
 from collections import defaultdict
 from typing import Dict, Any, Tuple, Optional, Union
 import numpy as np
-from simulation.config import VEHICLE_CLASSES, METERS_PER_PIXEL, FPS
+from simulation.config import VEHICLE_CLASSES, METERS_PER_PIXEL, FPS, px_per_frame_to_mps
 
 
 def classify_vehicle(width_px: float, height_px: float, return_profile: bool = False) -> Union[str, Tuple[str, Dict[str, Any]]]:
@@ -92,7 +92,7 @@ def extract_empirical_traffic_stats(csv_path: str, max_samples: int = 50000) -> 
             except (ValueError, KeyError):
                 continue
 
-            spd_m_s = raw_spd * METERS_PER_PIXEL
+            spd_m_s = px_per_frame_to_mps(raw_spd)  # robust_speed is px/frame
             item = {
                 'frame': f_num,
                 'x': x,

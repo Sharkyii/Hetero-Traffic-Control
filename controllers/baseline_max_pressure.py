@@ -29,7 +29,7 @@ from typing import Dict, List, Optional, Tuple, Union
 import numpy as np
 from simulation.config import ENTRY_ROADS, EXIT_ROADS, DEFAULT_MIN_GREEN_S, DEFAULT_MAX_GREEN_S
 
-ENTRY_TO_EXIT = {2: 1, 4: 3, 6: 5, 8: 7}
+ENTRY_TO_EXIT = {2: 5, 4: 7, 6: 1, 8: 3}  # straight-through exit (dominant real movement: 2->5, 4->7, 6->1, 8->3); {2:1,...} was the same street, i.e. a U-turn
 ALL_EXITS = [1, 3, 5, 7]
 
 DEFAULT_PCU_WEIGHTS = {
