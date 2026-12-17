@@ -1,287 +1,140 @@
-# Empirical Traffic Modelling & Dual-Intelligence Adaptive Signal Control
+# Empirical Traffic Modelling and Adaptive Signal Control
 
-[![Python](https://img.shields.io/badge/Python-3.10%20%7C%203.11%20%7C%203.12-blue.svg)](https://www.python.org/)
-[![Tests](https://img.shields.io/badge/Tests-26%20Passed-brightgreen.svg)]()
-[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/Platform-Linux%20%7C%20macOS%20%7C%20Windows-lightgrey.svg)]()
-[![Dataset](https://img.shields.io/badge/Trajectories-2.4M%20Points%20(Drone%20GT)-orange.svg)]()
+This project simulates a busy, lane-free Indian junction and tests traffic-signal controllers on it. The simulation is built from drone recordings of the real junction: four flights in which every vehicle was tracked from above. Each simulated vehicle enters where and when the real vehicle entered, and heads for the exit it really took.
 
-> **A high-performance microscopic traffic simulation and adaptive signal control framework empirically calibrated on drone trajectory datasets of heterogeneous, unstructured Indian urban intersections.**
+Four signal controllers are compared:
 
----
+| Controller | How it decides |
+| --- | --- |
+| Fixed-time | Each arm gets 20 s of green in turn, followed by 6 s of all-red. |
+| Max-pressure | Gives green to the arm with the largest weighted queue. |
+| H-QC-MPC (this work) | Keeps an arm green until its queue is cleared, then picks the busiest arm next. |
+| H-QC-MPC + EKF (this work) | The same controller, with an online filter that learns each driver's behaviour from the drone data. |
 
-## 📖 Table of Contents
+The junction follows two rules. Only one arm has green at a time, and a red light is a hard stop. Each vehicle knows only its exit lane and follows a smooth curved path to it. Vehicles that turned left on the free-left slip roads in the video do the same in the simulation, since they never enter the junction box.
 
-- [Why This Matters: The Real-World Problem](#-why-this-matters-the-real-world-problem)
-- [The Dual-Intelligence Architecture](#-the-dual-intelligence-architecture)
-- [Latest Benchmark Results (2026-12-16)](#latest-benchmark-results-2026-12-16)
-- [Quickstart Guide](#-quickstart-guide)
-- [Repository Directory Structure](#-repository-directory-structure)
-- [References and Theoretical Foundations](#-references-and-theoretical-foundations)
-- [License](#-license)
+All results below are from 16 December 2026.
 
----
+## Results
 
-## 🚦 Why This Matters: The Real-World Problem
+### 1. Vehicles completing a crossing over each full flight
 
-Urban intersections in India and across the Global South do not resemble standard Western traffic:
-1. **Unstructured & Lane-Free:** Vehicles do not stay inside neat lanes. Two-wheelers weave through gaps, auto-rickshaws squeeze alongside cars, and buses command right-of-way.
-2. **Extreme Heterogeneity:** A single green phase serves vehicles varying by an order of magnitude in footprint, acceleration, and inertia (from 0.5 PCU scooters to 2.5 PCU heavy buses).
-3. **Aggressive Gap Compression:** Human drivers do not maintain polite 2-meter distances. When a light turns green, queues compress bumper-to-bumper ($s_0 < 0.5\text{ m}, T \approx 0.7\text{ s}$) to maximize flow.
+Each controller ran over the full length of every flight, with green limited to at most 20 s. The table counts the vehicles that crossed the junction and reached their exit road. The mean time each vehicle spent in the system is shown in brackets.
 
-```
-┌───────────────────────────────────────────────────────────────────────────────┐
-│                           THE DOUBLE FAILURE OF TODAY'S SYSTEMS              │
-├───────────────────────────────────────┬───────────────────────────────────────┤
-│ 1. Western Simulators (SUMO / Vissim) │ 2. Fixed-Cycle Traffic Signal Timers  │
-├───────────────────────────────────────┼───────────────────────────────────────┤
-│ • Assume lane discipline & 2.0s gaps. │ • Run rigid timers regardless of load.│
-│ • Predict false "phantom braking"     │ • Enforce static 6s all-red intervals,│
-│   and massive artificial gridlocks.   │   wasting green time on empty tarmac. │
-│ • Fail to capture human adaptation.   │ • Leave choked approaches stranded.   │
-└───────────────────────────────────────┴───────────────────────────────────────┘
-```
-
-### The Solution: A Dual-Intelligence Framework
-This repository combines **macroscopic signal control** (H-QC-MPC) with **microscopic vehicle modeling** and an optional online Dual-EKF learner. The benchmark below reports what the current implementation achieved on the saved drone recordings; it does not assume that the controller or learner improves real-world traffic.
-
----
-
-## 🧠 The Dual-Intelligence Architecture
+| Flight (length) | Real junction | Fixed-time | Max-pressure | H-QC-MPC | H-QC-MPC + EKF |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 0003_13_5 (145 s) | 264 (71.3 s) | 149 (79.6 s) | 199 (76.7 s) | 171 (78.6 s) | 165 (78.8 s) |
+| 0005_21_8 (80 s) | 137 (41.8 s) | 77 (45.9 s) | 99 (44.2 s) | 100 (44.6 s) | 80 (45.6 s) |
+| 0007 (125 s) | 212 (51.2 s) | 120 (61.6 s) | 133 (58.8 s) | 117 (61.9 s) | 110 (62.7 s) |
+| 003_21_8 (352 s) | 876 (112.2 s) | 485 (152.8 s) | 559 (145.7 s) | 528 (148.9 s) | 519 (151.7 s) |
+| Total | 1,489 | 831 | 990 | 916 | 874 |
 
 <p align="center">
-  <img src="results/figures/framework_architecture.png" width="100%" alt="Dual-Intelligence Architecture Framework">
+  <img src="results/figures_2026-12-16/fig1_throughput_comparison.png" width="85%" alt="Vehicles completing a crossing per flight for each controller, with the real count marked">
 </p>
 
-<details>
-<summary><b>View System Workflow Flowchart (Click to expand)</b></summary>
+What this shows:
 
-```mermaid
-flowchart LR
-    classDef macro fill:#1E3A8A,stroke:#0F172A,stroke-width:2px,color:#FFFFFF,rx:8px,ry:8px;
-    classDef micro fill:#0D9488,stroke:#042F2E,stroke-width:2px,color:#FFFFFF,rx:8px,ry:8px;
+- H-QC-MPC moves more vehicles than fixed-time on three of the four flights, about 21 more per flight on average. With only four flights the difference is not statistically significant (p = 0.11).
+- Max-pressure moves the most vehicles on three of the four flights. On these results it outperforms H-QC-MPC.
+- Adding the EKF driver learner lowers throughput on every flight compared with H-QC-MPC alone.
+- Every controller moves between 52% and 75% of the vehicles the real junction moved. The simulated junction drains more slowly than the real one, which limits how far these comparisons can be pushed.
 
-    subgraph MACRO ["MACROSCOPIC SIGNAL CONTROL (H-QC-MPC)"]
-        direction TB
-        M1["Heterogeneous Queue Weighting<br/><b>IRC: 106-1990 PCU Scale</b>"]:::macro
-        M2["Dynamic Pressure Differential<br/><b>Upstream vs Downstream</b>"]:::macro
-        M3["Queue-aware green allocation<br/><b>Current behavior evaluated below</b>"]:::macro
-        M4["Conflict-box clearance logic<br/><b>Early clearance remains an issue</b>"]:::macro
-        M1 --> M2 --> M3 --> M4
-    end
+### 2. Effect of the maximum green time
 
-    subgraph MICRO ["MICROSCOPIC DRIVER INTELLIGENCE (DUAL-EKF)"]
-        direction TB
-        U1["Empirical Drone Priors<br/><b>Heterogeneous Distributions</b>"]:::micro
-        U2["2D Physical Dynamics<br/><b>IDM + Boundary Potential Fields</b>"]:::micro
-        U3["Online Dual-EKF Filter<br/><b>Zero-Allocation Analytical Matrix</b>"]:::micro
-        U4["Dynamic Parameter Adaptation<br/><b>Personalized Headway & Accel</b>"]:::micro
-        U1 --> U2 --> U3 --> U4
-    end
+The same runs were repeated with the maximum green time set to each value from 1 s to 10 s, and to the current 20 s. The table gives the total vehicles completed across all four flights.
 
-    M4 ==>|Signal State Permissions| U2
-    U4 ==>|Discharged Platoon Flow| M2
-```
+| Maximum green | 1 s | 2 s | 3 s | 4 s | 5 s | 6 s | 7 s | 8 s | 9 s | 10 s | 20 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Fixed-time | 339 | 502 | 568 | 623 | 650 | 672 | 713 | 755 | 763 | 785 | 831 |
+| Max-pressure | 329 | 502 | 570 | 639 | 670 | 729 | 774 | 801 | 839 | 872 | 990 |
+| H-QC-MPC | 339 | 445 | 496 | 562 | 610 | 644 | 705 | 716 | 743 | 778 | 916 |
+| H-QC-MPC + EKF | 356 | 417 | 478 | 532 | 575 | 588 | 602 | 669 | 676 | 701 | 874 |
 
-</details>
+Throughput rises steadily with longer green for every controller, and 20 s is better than any value up to 10 s. This is expected. Every change of green costs 6 to 8 s of all-red while the junction box clears, so short greens spend most of the cycle with no arm moving. The sweep therefore does not identify a best green time below 20 s. It shows only that, at this junction, switching often is costly.
 
-### 1. Macroscopic Brain: Heterogeneous Queue-Clearing MPC (H-QC-MPC)
-* **Heterogeneous PCU Weighting:** Implements Indian Roads Congress (IRC: 106-1990) standards ($\gamma_{\text{small}} = 0.5$, $\gamma_{\text{medium}} = 1.0$, $\gamma_{\text{large}} = 2.5$) so signal decisions prioritize high-capacity transport rather than raw vehicle counts.
-* **Queue-aware green allocation:** H-QC-MPC allocates green using queue pressure. In the latest run some approaches waited too long at red, so the implementation does not yet provide consistently balanced service.
-* **Conflict-box clearance:** The controller includes logic to inspect the junction conflict area. In the latest run, the clearance phase did not end early when the area emptied; event-driven early clearance is therefore not claimed as a demonstrated result.
-* **Anti-starvation logic:** The controller includes a penalty for neglected approaches, but long red waits remain a known behavior to investigate.
+### 3. How closely the simulation follows the real junction in its first 10 seconds
 
-### 2. Microscopic Brain: Online Dual-EKF Vehicle Learner
-* **Online parameter estimation:** The optional Extended Kalman Filter updates vehicle-model parameters during simulation (nominal update interval: $0.25\text{ s}$).
-* **Parameters adapted:** The learner estimates time headway $T_i$, maximum acceleration $a_{\max}^{(i)}$, and standstill distance $s_{0,i}$. In the latest run, estimates sometimes moved to configured limits and the EKF variant completed fewer vehicles than H-QC-MPC alone.
+At the start of each flight the simulation and the real junction are in the same state. The table compares them second by second over the first 10 s, for H-QC-MPC, averaged over the four flights. Position error is the average distance between each simulated vehicle and the same vehicle in the video.
 
+| Time | Crossed the stop line (real / sim) | Queued vehicles (real / sim) | Mean approach speed, m/s (real / sim) | Position error |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 s | 2.3 / 4.0 | 87 / 96 | 1.11 / 0.84 | 0.5 m |
+| 2 s | 5.8 / 4.8 | 91 / 104 | 1.05 / 0.80 | 0.9 m |
+| 4 s | 14.0 / 6.8 | 99 / 114 | 0.91 / 0.82 | 1.8 m |
+| 6 s | 20.3 / 10.0 | 105 / 122 | 0.82 / 0.74 | 2.6 m |
+| 8 s | 24.0 / 14.8 | 105 / 130 | 0.88 / 0.66 | 3.4 m |
+| 10 s | 30.8 / 17.8 | 112 / 136 | 0.79 / 0.61 | 4.2 m |
 
----
+Within 10 s the simulation lets through about 40% fewer vehicles than the real junction, its queues grow faster, and the average position error reaches about 4 m. The gap opens in the first few seconds, so it comes from how quickly simulated vehicles start and move off, not from the signal plan.
 
-## Latest Benchmark Results (2026-12-16)
+This comparison only covers the start of each flight. Later in a flight the simulation and reality have diverged, so comparing them at the same clock time measures the error built up over the whole run, not short-term accuracy. A proper test of the model's 1 to 10 s predictions, restarting the simulation from the real state at many points in each flight, is the next planned step.
 
-This is the current benchmark report for the repository. It compares four signal controllers on the same four drone-recorded flights. Each cell is the number of vehicles that completed a crossing during that flight's evaluation window; higher is better. “Real” is the observed count in the recorded junction, not a simulated controller.
+## Known limitations
 
-| Flight | Recorded real | Fixed-time | Max-pressure | H-QC-MPC | H-QC-MPC + EKF |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| `flight_dji0003_13_5` | 264 | 149 | **199** | 171 | 165 |
-| `flight_dji0005_21_8` | 137 | 77 | 99 | **100** | 80 |
-| `flight_dji0007` | 212 | 120 | **133** | 117 | 110 |
-| `flight_dji003_21_8` | 876 | 485 | **559** | 528 | 519 |
+1. **Slow discharge.** Simulated vehicles leave the stop line more slowly than real ones. This is the main cause of the gap between the simulation and the real junction.
+2. **Long clearance.** The junction box is about 40 m across and rarely empties within 6 s. H-QC-MPC's all-red clearance therefore usually runs to its 8 s limit and costs more time per switch than fixed-time's 6 s.
+3. **Waiting arms.** H-QC-MPC can keep other arms on red for a long time while it clears one queue.
+4. **Driver learner.** The online EKF often pushes driver parameters to their allowed limits, and it reduces throughput on all four flights.
+5. **Collisions.** Between 0 and 6 vehicle overlaps occur inside the box per run, mostly on the longest flight.
 
-### What the benchmark shows
+## Reproducing the results
 
-- **Against fixed-time:** H-QC-MPC completed more vehicles on 3 of 4 flights, averaging 21.25 more vehicles per flight. Across the four paired flights, the comparison was not statistically conclusive (`p = 0.109`).
-- **Against max-pressure:** Max-pressure completed more vehicles than H-QC-MPC on 3 of 4 flights and one fewer on the remaining flight. It had the highest count on three recordings.
-- **Effect of the EKF:** H-QC-MPC + EKF completed fewer vehicles than H-QC-MPC on all four flights (by 6, 20, 7, and 9 vehicles). This run provides no evidence of an EKF throughput benefit.
-- **Compared with recorded traffic:** All simulated controllers completed fewer vehicles than the recorded junction. From the counts in this table, the shortfall ranges from about 25% to 48%, depending on the flight and controller. This gap limits how confidently controller rankings can be interpreted.
-- **Collisions:** The saved metrics record 0–6 in-junction collisions per run. The current simulation results are not collision-free.
+Install the dependencies and run the tests:
 
-The simulator is deterministic for a given flight and configuration. There was one run for each of 4 controllers × 4 flights (16 benchmark runs), so the statistical comparison uses the four flights as paired observations. Four observations are too few to support a broad claim about all intersections. Vehicle counts in this table are not PCU values.
-
-### Figures that explain the results
-
-The figures below were generated from the dated benchmark summary and per-run logs. Source values are in [`figure_data.csv`](results/figures_2026-12-16/figure_data.csv).
-
-**1. Completed vehicles, including the real-junction reference.** Each cluster is one flight; colored bars are simulated controllers and the black tick marks the observed real count. It shows both the controller ranking and the simulation-to-reality gap.
-
-<p align="center"><img src="results/figures_2026-12-16/fig1_throughput_comparison.png" width="95%" alt="Completed vehicles by controller and flight, compared with the recorded real count"></p>
-
-**2. Time in system.** Mean time from entering the simulated system to completing a crossing, per flight and controller, with the real observation shown as a reference. It complements throughput: a lower travel-time value does not necessarily mean more vehicles finish during the evaluation window.
-
-<p align="center"><img src="results/figures_2026-12-16/fig2_delay_and_tail_latency.png" width="95%" alt="Mean time in system by flight and controller with recorded real reference"></p>
-
-**3. Queues by approach arm.** The per-flight panels show mean queue sizes for arms 2, 4, 6, and 8. Read these alongside the completion counts: persistent or uneven queues can help explain why an approach is underserved.
-
-<p align="center"><img src="results/figures_2026-12-16/fig3_queue_dynamics_per_arm.png" width="95%" alt="Mean queue size per approach arm for each flight and controller"></p>
-
-**4. Calibration score.** The 50-trial parameter search reduced the objective from 31.5344 to 30.4844 (lower is better, about a 3.3% reduction). The selected best setting occurred at trial 5; the other 45 trials did not improve it. This is a modest objective improvement, not proof that simulated traffic matches reality.
-
-<p align="center"><img src="results/figures_2026-12-16/fig4_calibration_score.png" width="75%" alt="Initial and best calibration objective scores"></p>
-
-**5. EKF parameter histories.** The plotted drivers are the five with the longest histories in the selected flight. Dotted lines are configured parameter bounds; traces reaching those lines illustrate why the learner's bound-seeking behavior needs investigation.
-
-<p align="center"><img src="results/figures_2026-12-16/fig5_dual_ekf_trajectories.png" width="95%" alt="Online EKF parameter traces with calibrated prior and parameter bounds"></p>
-
-**6. Reality gap and collisions.** The left panel normalizes simulated completions against each flight's recorded count (100% is the real count). The right panel gives collision counts for every controller-flight run.
-
-<p align="center"><img src="results/figures_2026-12-16/fig6_real_gap_and_collisions.png" width="95%" alt="Simulation completion as a fraction of recorded real traffic and collision counts"></p>
-
-### How this run was performed
-
-1. A 50-trial calibration search produced the universal profile saved at [`results/gcp_run_2026-12-16/calibration/universal_profile.json`](results/gcp_run_2026-12-16/calibration/universal_profile.json). Its tuning record is [`tuning_log.jsonl`](results/gcp_run_2026-12-16/calibration/tuning_log.jsonl).
-2. The benchmark ran each of four controllers on each of four flights, using the full recording and the same calibrated profile: 16 runs total. Controller metrics, per-frame logs, and EKF parameter histories are saved under [`results/gcp_run_2026-12-16/benchmark/`](results/gcp_run_2026-12-16/benchmark/).
-3. The run also saved its command script, console log, and source commit in [`results/gcp_run_2026-12-16/logs/`](results/gcp_run_2026-12-16/logs/). The benchmark summary reports about 2,482 seconds of benchmark wall time.
-4. It ran on a temporary Google Cloud VM that was deleted after results were copied back. The recorded cost was about $3. The archive and file checksums are [`results_gcp.tgz`](results/gcp_run_2026-12-16/results_gcp.tgz) and [`SHA256SUMS`](results/gcp_run_2026-12-16/SHA256SUMS).
-5. Figures in this README were regenerated locally from the saved benchmark with:
-
-```bash
-python3 experiments/generate_figures.py \
-  --bench-dir results/gcp_run_2026-12-16/benchmark \
-  --out-dir results/figures_2026-12-16
-```
-
-The figure generator writes six plots and a CSV of plotted values. The new figures are kept separate from both the archived GCP bundle and the repository's older `results/figures/` directory.
-
-### Issues to resolve before stronger claims
-
-- Some approaches wait too long at red under H-QC-MPC.
-- The clearance phase does not finish early when the conflict area is empty.
-- EKF estimates can move to configured parameter limits, and the EKF variant underperformed H-QC-MPC on completed vehicles in all four flights.
-- The simulation completes fewer vehicles than the recorded junction and has nonzero collision counts.
-
-These are current limitations visible in the saved run. The results are exploratory simulation findings, not evidence of deployment readiness.
-
----
-
-## 🚀 Quickstart Guide
-
-### 1. Installation
 ```bash
 git clone https://github.com/Sharkyii/Hetero-Traffic-Control.git
 cd Hetero-Traffic-Control
 pip install -r requirements.txt
+pytest -q tests/
 ```
 
-### 2. Verify Test Suite (26 Passed)
+Watch the simulation live. SPACE pauses, P shows or hides the vehicle paths, + and - change the speed, and Q quits:
+
 ```bash
-python main.py --test
-# or directly with pytest:
-pytest tests/
+python3 simulation/visualizer.py --source flight_dji0005_21_8 --model model1_h_qc_mpc
 ```
 
-### 3. Interactive Visual Simulation with Real-Time HUD
-Launch the real-time Pygame simulator featuring an interactive live queue HUD and signal phase displays:
+Run the full benchmark from Section 1 and redraw its figure:
+
 ```bash
-python main.py --sim --flight flight_dji0003_13_5
+python3 main.py --benchmark --workers 16
+python3 experiments/generate_figures.py --bench-dir results/gcp_run_2026-12-16/benchmark --out-dir results/figures_2026-12-16
 ```
 
-### 4. Headless Dual-Model Comparison
-Compare Model 1 (Pure H-QC-MPC) vs. Model 2 (H-QC-MPC + Dual-EKF) head-to-head on any flight recording:
+Run the green-time sweep from Sections 2 and 3:
+
 ```bash
-python main.py --eval --flight flight_dji0003_13_5 --frames 500
+python3 experiments/interval_green_drift.py --workers 16 --out-dir results/interval_green_drift
 ```
 
-### 5. Benchmark Suite
-Run simulations across datasets with the selected number of workers:
-```bash
-python main.py --benchmark --workers 16
-```
+The full benchmark and sweep need a lot of memory. They were run on a 32-core, 128 GB cloud machine.
 
-### 6. Regenerate the dated benchmark figures
-Render figures from the saved 2026-12-16 run without using the default benchmark directory:
-```bash
-python3 experiments/generate_figures.py \
-  --bench-dir results/gcp_run_2026-12-16/benchmark \
-  --out-dir results/figures_2026-12-16
-```
+## Where the results are stored
 
----
+| Folder | Contents |
+| --- | --- |
+| `results/gcp_run_2026-12-16/` | Calibrated driver parameters and the full benchmark (Section 1). |
+| `results/interval_green_drift/` | Green-time sweep and first-10-second comparison (Sections 2 and 3). |
+| `results/figures_2026-12-16/` | Figures. |
 
-## 📂 Repository Directory Structure
+Each results folder includes a `SHA256SUMS` file for checking the files.
+
+## Repository layout
 
 ```
-Hetero-Traffic-Control/
-├── controllers/                          # Macroscopic traffic signal controllers
-│   ├── baseline_max_pressure.py          # Classical Heterogeneous Max-Pressure (Lioris et al., 2016)
-│   ├── max_pressure.py                   # Proposed Heterogeneous Queue-Clearing MPC (H-QC-MPC)
-│   └── phase_scheduler.py                # IRC 4-phase cyclic and actuated stage schedules
-├── models/                               # Microscopic car-following & driver learning models
-│   ├── idm.py                            # Numerically stable Intelligent Driver Model (Treiber et al., 2000)
-│   ├── potential_fields.py               # Solenoidal driving forces & lateral boundary wall repulsion
-│   ├── vehicle_classifier.py             # Empirical priors & multi-objective trajectory loss
-│   └── vehicle_learner.py                # Online zero-allocation Dual-EKF parameter learner
-├── simulation/                           # Physics simulation engine & visualizer
-│   ├── config.py                         # Physical constants, road topology & IRC vehicle dimensions
-│   ├── data_loader.py                    # Drone CSV trajectory parser with temporal index caching
-│   ├── junction_sim.py                   # Pygame visual simulation loop with real-time HUD
-│   ├── road_geometry.py                  # Bezier curve transit, boundary clamping & collision mechanics
-│   ├── segment_evaluator.py              # Offline single-polygon trajectory replay evaluator
-│   └── visualizer.py                     # Visualizer integration & real-time telemetry rendering
-├── calibration/                          # Offline optimization & parameter space management
-│   ├── force_optimizer.py                # Multi-objective parameter search using empirical drone priors
-│   ├── horizon_optimizer.py              # Lookahead prediction horizon sensitivity optimizer (tau = 1s..10s)
-│   ├── param_profile.py                  # Parameter profile persistence & runtime injection
-│   ├── param_space.py                    # Parameter bounds & definitions
-│   └── profiles/                         # Master calibrated parameter profiles (JSON)
-├── experiments/                          # Headless evaluation, benchmarks & figure generators
-│   ├── batch_evaluate.py                 # Multi-flight batch evaluation runner
-│   ├── evaluate_flight.py                # Head-to-head dual model evaluation pipeline
-│   ├── generate_figures.py               # 300 DPI publication figure generator
-│   └── run_monte_carlo.py                # Multi-core parallel Monte Carlo benchmark suite
-├── data/                                 # Empirical trajectory data & metadata
-│   ├── metadata/                         # Intersection polygon boundaries & turning movement ratios
-│   └── trajectories/                     # Git-LFS tracked drone trajectory recordings (.csv)
-├── results/                              # Output metrics, benchmark logs & publication figures
-│   ├── figures_2026-12-16/               # Figures generated from the latest saved benchmark
-│   ├── gcp_run_2026-12-16/               # Calibration, benchmark, logs, archive and checksums
-│   └── logs/                             # Per-run metrics and parameter traces
-├── tests/                                # Automated verification test suite (26 unit tests)
-│   ├── test_hetero_maxpressure.py        # Validates Max-Pressure, PCU weighting & turning estimation
-│   ├── test_hetero_qc_controller.py      # Validates exhaustive clearing & dynamic box clearance
-│   ├── test_vehicle_online_learner.py    # Validates Dual-EKF parameter convergence & speed
-│   └── test_verified_fixes.py            # Regression test suite for junction collision mechanics
-├── .gitattributes                        # Git LFS tracking rules for trajectory datasets
-├── .gitignore                            # Python, Pygame, and log exclusion patterns
-├── LICENSE                               # MIT License
-├── main.py                               # Unified entrypoint CLI
-├── README.md                             # Academic project documentation
-└── requirements.txt                      # Python dependencies
+controllers/    signal controllers (fixed-time, max-pressure, H-QC-MPC)
+models/         driver behaviour (car-following model, forces, vehicle classes, EKF learner)
+simulation/     junction geometry, vehicle movement, data loading, live viewer
+calibration/    fitting driver parameters to the drone data
+experiments/    benchmark, green-time sweep and figure scripts
+results/        saved outputs
+tests/          automated tests
+main.py         command-line entry point
 ```
 
----
+## References
 
-## 📚 References and Theoretical Foundations
-
-* **Adaptive Max-Pressure Signal Control:**  
-  Lioris, J., Kurzhanskiy, A. A., & Varaiya, P. (2016). *Adaptive max pressure control of network of signalized intersections*. IFAC-PapersOnLine, 49(22), 19-24.
-* **Intelligent Driver Model (IDM):**  
-  Treiber, M., Hennecke, A., & Helbing, D. (2000). *Congested traffic states in empirical observations and microscopic simulations*. Physical Review E, 62(2), 1805.
-* **Indian Roads Congress (IRC) Traffic Standards:**  
-  Indian Roads Congress (IRC: 106-1990). *Guidelines for Capacity of Urban Roads in Plain Areas*.
-
----
-
-## 📄 License
-
-This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
+- Lioris, J., Kurzhanskiy, A. A., and Varaiya, P. (2016). Adaptive max pressure control of network of signalized intersections. IFAC-PapersOnLine, 49(22), 19-24.
+- Treiber, M., Hennecke, A., and Helbing, D. (2000). Congested traffic states in empirical observations and microscopic simulations. Physical Review E, 62(2), 1805.
+- Indian Roads Congress (IRC 106-1990). Guidelines for Capacity of Urban Roads in Plain Areas.

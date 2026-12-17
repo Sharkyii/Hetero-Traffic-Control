@@ -266,31 +266,35 @@ class FrameView(SimpleNamespace):
     in the shifted frame; original drone pixels = car.pos * PIXELS_PER_METER - offset."""
 
 
-def make_controller(model_name: str):
+def make_controller(model_name: str, max_green_frames: int = None):
+    cap = MAX_GREEN_FRAMES if max_green_frames is None else int(max_green_frames)
+    min_hold = min(8, cap)
     if model_name == "baseline_fixed_time":
-        return FixedTimeController(entry_roads=ENTRY_ROADS, green_frames=MAX_GREEN_FRAMES,
+        return FixedTimeController(entry_roads=ENTRY_ROADS, green_frames=cap,
                                    clearance_frames=FIXED_CLEARANCE_FRAMES)
     if model_name == "baseline_max_pressure":
         return HeterogeneousMaxPressureController(
             entry_roads=ENTRY_ROADS, exit_roads=ALL_EXITS, pcu_weights=DEFAULT_PCU_WEIGHTS,
-            min_green_frames=8, max_green_frames=MAX_GREEN_FRAMES,
+            min_green_frames=min_hold, max_green_frames=cap,
             clearance_frames=FIXED_CLEARANCE_FRAMES, mode='acyclic')
     if model_name in ("model1_h_qc_mpc", "model2_vehicle_online_learner"):
         return HeteroQueueClearingController(
             entry_roads=ENTRY_ROADS, exit_roads=ALL_EXITS, pcu_weights=DEFAULT_PCU_WEIGHTS,
-            min_hold_frames=8, max_starvation_frames=MAX_GREEN_FRAMES,
+            min_hold_frames=min_hold, max_starvation_frames=cap,
             starvation_pcu_threshold=10.0, min_clearance_frames=2)
     raise ValueError(f"Unknown model '{model_name}'. Expected one of {MODEL_NAMES}")
 
 
 def simulate_model(model_name: str, source: str = "flight_dji003_21_8",
-                   max_frames: int = None, profile_path: str = None, progress: bool = True):
+                   max_frames: int = None, profile_path: str = None, progress: bool = True,
+                   max_green_frames: int = None):
     """
     Simulates one model variant (see MODEL_NAMES) on one drone flight.
     max_frames=None simulates the whole recording.
     Returns (metrics, sim_log, param_trajectories).
     """
-    gen = iter_flight(model_name, source, max_frames, profile_path, progress=progress)
+    gen = iter_flight(model_name, source, max_frames, profile_path, progress=progress,
+                      max_green_frames=max_green_frames)
     while True:
         try:
             next(gen)
@@ -299,7 +303,8 @@ def simulate_model(model_name: str, source: str = "flight_dji003_21_8",
 
 
 def iter_flight(model_name: str, source: str = "flight_dji003_21_8",
-                max_frames: int = None, profile_path: str = None, progress: bool = True):
+                max_frames: int = None, profile_path: str = None, progress: bool = True,
+                max_green_frames: int = None):
     """
     Generator form of simulate_model, the single simulation loop shared by the benchmark,
     the comparison-video renderer and the interactive visualizer. Yields a FrameView after
@@ -335,7 +340,7 @@ def iter_flight(model_name: str, source: str = "flight_dji003_21_8",
     real_obs, real_crossings = build_real_observations(loader, roads, cfg,
                                                         middle["polygon"] if middle else None)
 
-    controller = make_controller(model_name)
+    controller = make_controller(model_name, max_green_frames=max_green_frames)
 
     learner = None
     if model_name == "model2_vehicle_online_learner":
