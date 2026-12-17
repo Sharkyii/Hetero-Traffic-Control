@@ -1,0 +1,15 @@
+52 calibration windows, 51 held out; 32 workers
+gen 0  start profile  score 2.000  position 3.728 m  stop-line MAE 5.94  (50 s)
+gen 1  best 1.848  position 3.867 m  stop-line MAE 4.82  (this gen 1.848)  sigma 0.104  (1541 s)
+gen 2  best 1.799  position 4.131 m  stop-line MAE 4.10  (this gen 1.799)  sigma 0.135  (3071 s)
+gen 3  best 1.799  position 4.131 m  stop-line MAE 4.10  (this gen 1.799)  sigma 0.095  (4569 s)
+gen 4  best 1.781  position 4.090 m  stop-line MAE 4.06  (this gen 1.781)  sigma 0.123  (6070 s)
+gen 5  best 1.779  position 3.906 m  stop-line MAE 4.35  (this gen 1.779)  sigma 0.160  (7599 s)
+gen 6  best 1.747  position 3.717 m  stop-line MAE 4.46  (this gen 1.747)  sigma 0.208  (9106 s)
+saved results/gcp_run_2026-12-17/calibration/calibrated_profile.json
+  idm.IDM_A                          1.1174 ->     0.6219
+  idm.IDM_B                          2.3289 ->     1.2881
+  idm.IDM_T                          1.2034 ->     0.2502
+  idm.IDM_S0                         0.9442 ->     0.1028
+  lane.WALL_REPULSION_STRENGTH    1094.4755 ->   117.1411
+  lane.WALL_REPULSION_RANGE          0.9053 ->     0.3277

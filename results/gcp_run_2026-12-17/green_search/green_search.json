@@ -1,0 +1,1375 @@
+{
+ "best_plan": {
+  "greens_s": {
+   "2": 17.75,
+   "8": 28.94,
+   "6": 47.75,
+   "4": 31.38
+  },
+  "tag": "round1 arm 2 x0.5",
+  "completed": 915,
+  "spawned": 2176,
+  "mean_tis_s": 88.62787224264706,
+  "total_tis_veh_h": 53.57062500000001
+ },
+ "baseline_plan": {
+  "greens_s": {
+   "2": 35.5,
+   "8": 28.94,
+   "6": 47.75,
+   "4": 31.38
+  },
+  "completed": 852,
+  "spawned": 2176,
+  "mean_tis_s": 93.86695772058823,
+  "total_tis_veh_h": 56.73736111111111
+ },
+ "replay": {
+  "completed": 967,
+  "spawned": 2176,
+  "mean_tis_s": 86.62074908088235,
+  "total_tis_veh_h": 52.35743055555555
+ },
+ "webster": {
+  "q_pcu_s": {
+   "2": 0.28981606101390756,
+   "8": 0.3149394347240915,
+   "6": 0.5679676985195155,
+   "4": 0.2566173171825931
+  },
+  "s_pcu_s": {
+   "2": 1.1126760563380282,
+   "8": 1.0539956803455723,
+   "6": 1.4973821989528795,
+   "4": 1.6095617529880477
+  },
+  "y": {
+   "2": 0.26046759913908146,
+   "8": 0.2988052423714229,
+   "6": 0.37930709936093515,
+   "4": 0.15943303617037347
+  },
+  "Y": 1.098012977041813,
+  "lost_time_s": 20.0,
+  "C0_s": Infinity,
+  "cycle_used_s": 180.0,
+  "capped": true,
+  "greens_s": {
+   "2": 37.95475712366379,
+   "8": 43.5412329171471,
+   "6": 55.27178381921669,
+   "4": 23.23222613997243
+  }
+ },
+ "real_video": {
+  "flight_dji0005_21_8": {
+   "completed": 137,
+   "mean_tis_s": 41.846296296296295
+  },
+  "flight_dji0007": {
+   "completed": 258,
+   "mean_tis_s": 51.330145719489984
+  },
+  "flight_dji003_21_8": {
+   "completed": 796,
+   "mean_tis_s": 104.23342880523731
+  }
+ },
+ "clearance_s": 3.0,
+ "order": [
+  2,
+  8,
+  6,
+  4
+ ],
+ "flights": [
+  "flight_dji0005_21_8",
+  "flight_dji0007",
+  "flight_dji003_21_8"
+ ],
+ "profile": "results/gcp_run_2026-12-17/calibration/calibrated_profile.json",
+ "min_completed": 852,
+ "per_flight": {
+  "g_2-17.75_8-28.94_6-47.75_4-31.38": {
+   "flight_dji0007": {
+    "completed": 182,
+    "spawned": 549,
+    "mean_tis_s": 57.45264116575592,
+    "total_tis_veh_h": 8.761527777777777,
+    "mean_queue": 44.3425,
+    "real_completed": 258,
+    "real_mean_tis_s": 51.330145719489984,
+    "wall_s": 341.6
+   },
+   "flight_dji0005_21_8": {
+    "completed": 119,
+    "spawned": 405,
+    "mean_tis_s": 42.98641975308642,
+    "total_tis_veh_h": 4.835972222222222,
+    "mean_queue": 37.51401869158879,
+    "real_completed": 137,
+    "real_mean_tis_s": 41.846296296296295,
+    "wall_s": 150.7
+   },
+   "flight_dji003_21_8": {
+    "completed": 614,
+    "spawned": 1222,
+    "mean_tis_s": 117.76043371522096,
+    "total_tis_veh_h": 39.973125,
+    "mean_queue": 80.68394886363636,
+    "real_completed": 796,
+    "real_mean_tis_s": 104.23342880523731,
+    "wall_s": 2168.0
+   }
+  },
+  "g_2-26.62_8-28.94_6-47.75_4-31.38": {
+   "flight_dji0007": {
+    "completed": 179,
+    "spawned": 549,
+    "mean_tis_s": 57.95355191256831,
+    "total_tis_veh_h": 8.837916666666667,
+    "mean_queue": 45.0315,
+    "real_completed": 258,
+    "real_mean_tis_s": 51.330145719489984,
+    "wall_s": 353.9
+   },
+   "flight_dji0005_21_8": {
+    "completed": 119,
+    "spawned": 405,
+    "mean_tis_s": 42.68703703703704,
+    "total_tis_veh_h": 4.802291666666667,
+    "mean_queue": 38.58878504672897,
+    "real_completed": 137,
+    "real_mean_tis_s": 41.846296296296295,
+    "wall_s": 149.1
+   },
+   "flight_dji003_21_8": {
+    "completed": 604,
+    "spawned": 1222,
+    "mean_tis_s": 120.40609656301146,
+    "total_tis_veh_h": 40.871180555555554,
+    "mean_queue": 82.01189630681819,
+    "real_completed": 796,
+    "real_mean_tis_s": 104.23342880523731,
+    "wall_s": 2272.7
+   }
+  },
+  "g_2-35.50_8-28.94_6-47.75_4-31.38": {
+   "flight_dji0007": {
+    "completed": 194,
+    "spawned": 549,
+    "mean_tis_s": 58.161657559198545,
+    "total_tis_veh_h": 8.869652777777778,
+    "mean_queue": 43.918,
+    "real_completed": 258,
+    "real_mean_tis_s": 51.330145719489984,
+    "wall_s": 367.0
+   },
+   "flight_dji0005_21_8": {
+    "completed": 119,
+    "spawned": 405,
+    "mean_tis_s": 42.68703703703704,
+    "total_tis_veh_h": 4.802291666666667,
+    "mean_queue": 38.58878504672897,
+    "real_completed": 137,
+    "real_mean_tis_s": 41.846296296296295,
+    "wall_s": 149.8
+   },
+   "flight_dji003_21_8": {
+    "completed": 539,
+    "spawned": 1222,
+    "mean_tis_s": 126.87029459901801,
+    "total_tis_veh_h": 43.065416666666664,
+    "mean_queue": 89.01029829545455,
+    "real_completed": 796,
+    "real_mean_tis_s": 104.23342880523731,
+    "wall_s": 2553.8
+   }
+  },
+  "replay": {
+   "flight_dji0007": {
+    "completed": 194,
+    "spawned": 549,
+    "mean_tis_s": 57.92440801457195,
+    "total_tis_veh_h": 8.833472222222222,
+    "mean_queue": 42.5315,
+    "real_completed": 258,
+    "real_mean_tis_s": 51.330145719489984,
+    "wall_s": 376.4
+   },
+   "flight_dji0005_21_8": {
+    "completed": 130,
+    "spawned": 405,
+    "mean_tis_s": 42.0820987654321,
+    "total_tis_veh_h": 4.7342361111111115,
+    "mean_queue": 36.27570093457944,
+    "real_completed": 137,
+    "real_mean_tis_s": 41.846296296296295,
+    "wall_s": 146.7
+   },
+   "flight_dji003_21_8": {
+    "completed": 643,
+    "spawned": 1222,
+    "mean_tis_s": 114.27414075286416,
+    "total_tis_veh_h": 38.789722222222224,
+    "mean_queue": 77.994140625,
+    "real_completed": 796,
+    "real_mean_tis_s": 104.23342880523731,
+    "wall_s": 2122.7
+   }
+  },
+  "g_2-37.95_8-43.54_6-55.27_4-23.23": {
+   "flight_dji0007": {
+    "completed": 178,
+    "spawned": 549,
+    "mean_tis_s": 59.537795992714024,
+    "total_tis_veh_h": 9.079513888888888,
+    "mean_queue": 44.726,
+    "real_completed": 258,
+    "real_mean_tis_s": 51.330145719489984,
+    "wall_s": 401.0
+   },
+   "flight_dji0005_21_8": {
+    "completed": 103,
+    "spawned": 405,
+    "mean_tis_s": 42.9537037037037,
+    "total_tis_veh_h": 4.832291666666666,
+    "mean_queue": 40.35280373831776,
+    "real_completed": 137,
+    "real_mean_tis_s": 41.846296296296295,
+    "wall_s": 151.5
+   },
+   "flight_dji003_21_8": {
+    "completed": 575,
+    "spawned": 1222,
+    "mean_tis_s": 123.02577741407529,
+    "total_tis_veh_h": 41.760416666666664,
+    "mean_queue": 85.30291193181819,
+    "real_completed": 796,
+    "real_mean_tis_s": 104.23342880523731,
+    "wall_s": 2353.0
+   }
+  },
+  "g_2-44.38_8-28.94_6-47.75_4-31.38": {
+   "flight_dji0007": {
+    "completed": 190,
+    "spawned": 549,
+    "mean_tis_s": 58.82741347905282,
+    "total_tis_veh_h": 8.971180555555556,
+    "mean_queue": 45.901,
+    "real_completed": 258,
+    "real_mean_tis_s": 51.330145719489984,
+    "wall_s": 375.1
+   },
+   "flight_dji0005_21_8": {
+    "completed": 119,
+    "spawned": 405,
+    "mean_tis_s": 42.68703703703704,
+    "total_tis_veh_h": 4.802291666666667,
+    "mean_queue": 38.58878504672897,
+    "real_completed": 137,
+    "real_mean_tis_s": 41.846296296296295,
+    "wall_s": 149.2
+   },
+   "flight_dji003_21_8": {
+    "completed": 569,
+    "spawned": 1222,
+    "mean_tis_s": 122.88850245499182,
+    "total_tis_veh_h": 41.71381944444445,
+    "mean_queue": 85.68998579545455,
+    "real_completed": 796,
+    "real_mean_tis_s": 104.23342880523731,
+    "wall_s": 2409.2
+   }
+  },
+  "g_2-35.50_8-14.47_6-47.75_4-31.38": {
+   "flight_dji0007": {
+    "completed": 180,
+    "spawned": 549,
+    "mean_tis_s": 58.37568306010929,
+    "total_tis_veh_h": 8.902291666666667,
+    "mean_queue": 45.2755,
+    "real_completed": 258,
+    "real_mean_tis_s": 51.330145719489984,
+    "wall_s": 352.6
+   },
+   "flight_dji0005_21_8": {
+    "completed": 118,
+    "spawned": 405,
+    "mean_tis_s": 42.492592592592594,
+    "total_tis_veh_h": 4.7804166666666665,
+    "mean_queue": 36.337227414330215,
+    "real_completed": 137,
+    "real_mean_tis_s": 41.846296296296295,
+    "wall_s": 149.9
+   },
+   "flight_dji003_21_8": {
+    "completed": 627,
+    "spawned": 1222,
+    "mean_tis_s": 119.24897708674304,
+    "total_tis_veh_h": 40.47840277777778,
+    "mean_queue": 81.84623579545455,
+    "real_completed": 796,
+    "real_mean_tis_s": 104.23342880523731,
+    "wall_s": 2264.1
+   }
+  },
+  "g_2-53.25_8-28.94_6-47.75_4-31.38": {
+   "flight_dji0007": {
+    "completed": 151,
+    "spawned": 549,
+    "mean_tis_s": 61.5988160291439,
+    "total_tis_veh_h": 9.393819444444444,
+    "mean_queue": 47.864,
+    "real_completed": 258,
+    "real_mean_tis_s": 51.330145719489984,
+    "wall_s": 404.7
+   },
+   "flight_dji0005_21_8": {
+    "completed": 119,
+    "spawned": 405,
+    "mean_tis_s": 42.68703703703704,
+    "total_tis_veh_h": 4.802291666666667,
+    "mean_queue": 38.58878504672897,
+    "real_completed": 137,
+    "real_mean_tis_s": 41.846296296296295,
+    "wall_s": 149.0
+   },
+   "flight_dji003_21_8": {
+    "completed": 534,
+    "spawned": 1222,
+    "mean_tis_s": 126.30114566284779,
+    "total_tis_veh_h": 42.87222222222222,
+    "mean_queue": 89.88618607954545,
+    "real_completed": 796,
+    "real_mean_tis_s": 104.23342880523731,
+    "wall_s": 2534.8
+   }
+  },
+  "g_2-35.50_8-21.71_6-47.75_4-31.38": {
+   "flight_dji0007": {
+    "completed": 185,
+    "spawned": 549,
+    "mean_tis_s": 58.29189435336976,
+    "total_tis_veh_h": 8.889513888888889,
+    "mean_queue": 44.5985,
+    "real_completed": 258,
+    "real_mean_tis_s": 51.330145719489984,
+    "wall_s": 362.9
+   },
+   "flight_dji0005_21_8": {
+    "completed": 120,
+    "spawned": 405,
+    "mean_tis_s": 42.57222222222222,
+    "total_tis_veh_h": 4.789375,
+    "mean_queue": 37.38785046728972,
+    "real_completed": 137,
+    "real_mean_tis_s": 41.846296296296295,
+    "wall_s": 149.3
+   },
+   "flight_dji003_21_8": {
+    "completed": 597,
+    "spawned": 1222,
+    "mean_tis_s": 120.12520458265139,
+    "total_tis_veh_h": 40.77583333333333,
+    "mean_queue": 82.73863636363636,
+    "real_completed": 796,
+    "real_mean_tis_s": 104.23342880523731,
+    "wall_s": 2292.7
+   }
+  },
+  "g_2-71.00_8-28.94_6-47.75_4-31.38": {
+   "flight_dji0007": {
+    "completed": 143,
+    "spawned": 549,
+    "mean_tis_s": 61.998178506375226,
+    "total_tis_veh_h": 9.454722222222221,
+    "mean_queue": 48.704,
+    "real_completed": 258,
+    "real_mean_tis_s": 51.330145719489984,
+    "wall_s": 415.0
+   },
+   "flight_dji0005_21_8": {
+    "completed": 119,
+    "spawned": 405,
+    "mean_tis_s": 42.68703703703704,
+    "total_tis_veh_h": 4.802291666666667,
+    "mean_queue": 38.58878504672897,
+    "real_completed": 137,
+    "real_mean_tis_s": 41.846296296296295,
+    "wall_s": 148.8
+   },
+   "flight_dji003_21_8": {
+    "completed": 540,
+    "spawned": 1222,
+    "mean_tis_s": 123.85106382978724,
+    "total_tis_veh_h": 42.04055555555556,
+    "mean_queue": 87.88299005681819,
+    "real_completed": 796,
+    "real_mean_tis_s": 104.23342880523731,
+    "wall_s": 2524.7
+   }
+  },
+  "g_2-35.50_8-36.18_6-47.75_4-31.38": {
+   "flight_dji0007": {
+    "completed": 186,
+    "spawned": 549,
+    "mean_tis_s": 58.51502732240437,
+    "total_tis_veh_h": 8.923541666666667,
+    "mean_queue": 44.146,
+    "real_completed": 258,
+    "real_mean_tis_s": 51.330145719489984,
+    "wall_s": 384.4
+   },
+   "flight_dji0005_21_8": {
+    "completed": 111,
+    "spawned": 405,
+    "mean_tis_s": 42.90864197530864,
+    "total_tis_veh_h": 4.827222222222222,
+    "mean_queue": 39.79361370716511,
+    "real_completed": 137,
+    "real_mean_tis_s": 41.846296296296295,
+    "wall_s": 150.9
+   },
+   "flight_dji003_21_8": {
+    "completed": 481,
+    "spawned": 1222,
+    "mean_tis_s": 131.1620294599018,
+    "total_tis_veh_h": 44.522222222222226,
+    "mean_queue": 92.59375,
+    "real_completed": 796,
+    "real_mean_tis_s": 104.23342880523731,
+    "wall_s": 2666.6
+   }
+  },
+  "g_2-35.50_8-43.41_6-47.75_4-31.38": {
+   "flight_dji0007": {
+    "completed": 178,
+    "spawned": 549,
+    "mean_tis_s": 58.80100182149363,
+    "total_tis_veh_h": 8.967152777777779,
+    "mean_queue": 44.878,
+    "real_completed": 258,
+    "real_mean_tis_s": 51.330145719489984,
+    "wall_s": 388.5
+   },
+   "flight_dji0005_21_8": {
+    "completed": 103,
+    "spawned": 405,
+    "mean_tis_s": 42.9537037037037,
+    "total_tis_veh_h": 4.832291666666666,
+    "mean_queue": 40.35280373831776,
+    "real_completed": 137,
+    "real_mean_tis_s": 41.846296296296295,
+    "wall_s": 151.4
+   },
+   "flight_dji003_21_8": {
+    "completed": 530,
+    "spawned": 1222,
+    "mean_tis_s": 128.02148117839607,
+    "total_tis_veh_h": 43.456180555555555,
+    "mean_queue": 90.5537997159091,
+    "real_completed": 796,
+    "real_mean_tis_s": 104.23342880523731,
+    "wall_s": 2587.8
+   }
+  },
+  "g_2-35.50_8-28.94_6-23.88_4-31.38": {
+   "flight_dji0007": {
+    "completed": 192,
+    "spawned": 549,
+    "mean_tis_s": 58.16803278688525,
+    "total_tis_veh_h": 8.870625,
+    "mean_queue": 44.0125,
+    "real_completed": 258,
+    "real_mean_tis_s": 51.330145719489984,
+    "wall_s": 368.3
+   },
+   "flight_dji0005_21_8": {
+    "completed": 119,
+    "spawned": 405,
+    "mean_tis_s": 42.68703703703704,
+    "total_tis_veh_h": 4.802291666666667,
+    "mean_queue": 38.58878504672897,
+    "real_completed": 137,
+    "real_mean_tis_s": 41.846296296296295,
+    "wall_s": 149.2
+   },
+   "flight_dji003_21_8": {
+    "completed": 541,
+    "spawned": 1222,
+    "mean_tis_s": 127.95785597381342,
+    "total_tis_veh_h": 43.434583333333336,
+    "mean_queue": 92.8407315340909,
+    "real_completed": 796,
+    "real_mean_tis_s": 104.23342880523731,
+    "wall_s": 2635.3
+   }
+  },
+  "g_2-35.50_8-28.94_6-35.81_4-31.38": {
+   "flight_dji0007": {
+    "completed": 194,
+    "spawned": 549,
+    "mean_tis_s": 58.161657559198545,
+    "total_tis_veh_h": 8.869652777777778,
+    "mean_queue": 43.988,
+    "real_completed": 258,
+    "real_mean_tis_s": 51.330145719489984,
+    "wall_s": 367.6
+   },
+   "flight_dji0005_21_8": {
+    "completed": 119,
+    "spawned": 405,
+    "mean_tis_s": 42.68703703703704,
+    "total_tis_veh_h": 4.802291666666667,
+    "mean_queue": 38.58878504672897,
+    "real_completed": 137,
+    "real_mean_tis_s": 41.846296296296295,
+    "wall_s": 149.1
+   },
+   "flight_dji003_21_8": {
+    "completed": 587,
+    "spawned": 1222,
+    "mean_tis_s": 122.41243862520459,
+    "total_tis_veh_h": 41.55222222222222,
+    "mean_queue": 85.88618607954545,
+    "real_completed": 796,
+    "real_mean_tis_s": 104.23342880523731,
+    "wall_s": 2444.4
+   }
+  },
+  "g_2-35.50_8-57.88_6-47.75_4-31.38": {
+   "flight_dji0007": {
+    "completed": 168,
+    "spawned": 549,
+    "mean_tis_s": 58.97040072859745,
+    "total_tis_veh_h": 8.992986111111112,
+    "mean_queue": 45.3985,
+    "real_completed": 258,
+    "real_mean_tis_s": 51.330145719489984,
+    "wall_s": 399.6
+   },
+   "flight_dji0005_21_8": {
+    "completed": 103,
+    "spawned": 405,
+    "mean_tis_s": 42.9537037037037,
+    "total_tis_veh_h": 4.832291666666666,
+    "mean_queue": 40.23364485981308,
+    "real_completed": 137,
+    "real_mean_tis_s": 41.846296296296295,
+    "wall_s": 151.5
+   },
+   "flight_dji003_21_8": {
+    "completed": 543,
+    "spawned": 1222,
+    "mean_tis_s": 124.90773322422258,
+    "total_tis_veh_h": 42.39923611111111,
+    "mean_queue": 87.72798295454545,
+    "real_completed": 796,
+    "real_mean_tis_s": 104.23342880523731,
+    "wall_s": 2454.9
+   }
+  },
+  "g_2-35.50_8-28.94_6-59.69_4-31.38": {
+   "flight_dji0007": {
+    "completed": 194,
+    "spawned": 549,
+    "mean_tis_s": 58.161657559198545,
+    "total_tis_veh_h": 8.869652777777778,
+    "mean_queue": 43.918,
+    "real_completed": 258,
+    "real_mean_tis_s": 51.330145719489984,
+    "wall_s": 386.3
+   },
+   "flight_dji0005_21_8": {
+    "completed": 119,
+    "spawned": 405,
+    "mean_tis_s": 42.68703703703704,
+    "total_tis_veh_h": 4.802291666666667,
+    "mean_queue": 38.58878504672897,
+    "real_completed": 137,
+    "real_mean_tis_s": 41.846296296296295,
+    "wall_s": 149.8
+   },
+   "flight_dji003_21_8": {
+    "completed": 526,
+    "spawned": 1222,
+    "mean_tis_s": 129.02250409165302,
+    "total_tis_veh_h": 43.795972222222225,
+    "mean_queue": 91.64506392045455,
+    "real_completed": 796,
+    "real_mean_tis_s": 104.23342880523731,
+    "wall_s": 2575.3
+   }
+  },
+  "g_2-35.50_8-28.94_6-71.62_4-31.38": {
+   "flight_dji0007": {
+    "completed": 194,
+    "spawned": 549,
+    "mean_tis_s": 58.161657559198545,
+    "total_tis_veh_h": 8.869652777777778,
+    "mean_queue": 43.918,
+    "real_completed": 258,
+    "real_mean_tis_s": 51.330145719489984,
+    "wall_s": 373.8
+   },
+   "flight_dji0005_21_8": {
+    "completed": 119,
+    "spawned": 405,
+    "mean_tis_s": 42.68703703703704,
+    "total_tis_veh_h": 4.802291666666667,
+    "mean_queue": 38.58878504672897,
+    "real_completed": 137,
+    "real_mean_tis_s": 41.846296296296295,
+    "wall_s": 149.3
+   },
+   "flight_dji003_21_8": {
+    "completed": 505,
+    "spawned": 1222,
+    "mean_tis_s": 130.10045008183306,
+    "total_tis_veh_h": 44.161875,
+    "mean_queue": 93.74733664772727,
+    "real_completed": 796,
+    "real_mean_tis_s": 104.23342880523731,
+    "wall_s": 2610.7
+   }
+  },
+  "g_2-35.50_8-28.94_6-95.50_4-31.38": {
+   "flight_dji0007": {
+    "completed": 194,
+    "spawned": 549,
+    "mean_tis_s": 58.161657559198545,
+    "total_tis_veh_h": 8.869652777777778,
+    "mean_queue": 43.918,
+    "real_completed": 258,
+    "real_mean_tis_s": 51.330145719489984,
+    "wall_s": 368.0
+   },
+   "flight_dji0005_21_8": {
+    "completed": 119,
+    "spawned": 405,
+    "mean_tis_s": 42.68703703703704,
+    "total_tis_veh_h": 4.802291666666667,
+    "mean_queue": 38.58878504672897,
+    "real_completed": 137,
+    "real_mean_tis_s": 41.846296296296295,
+    "wall_s": 149.4
+   },
+   "flight_dji003_21_8": {
+    "completed": 533,
+    "spawned": 1222,
+    "mean_tis_s": 127.99815875613749,
+    "total_tis_veh_h": 43.44826388888889,
+    "mean_queue": 91.11860795454545,
+    "real_completed": 796,
+    "real_mean_tis_s": 104.23342880523731,
+    "wall_s": 2526.3
+   }
+  },
+  "g_2-35.50_8-28.94_6-47.75_4-15.69": {
+   "flight_dji0007": {
+    "completed": 194,
+    "spawned": 549,
+    "mean_tis_s": 58.161657559198545,
+    "total_tis_veh_h": 8.869652777777778,
+    "mean_queue": 43.918,
+    "real_completed": 258,
+    "real_mean_tis_s": 51.330145719489984,
+    "wall_s": 373.0
+   },
+   "flight_dji0005_21_8": {
+    "completed": 119,
+    "spawned": 405,
+    "mean_tis_s": 42.68703703703704,
+    "total_tis_veh_h": 4.802291666666667,
+    "mean_queue": 38.58878504672897,
+    "real_completed": 137,
+    "real_mean_tis_s": 41.846296296296295,
+    "wall_s": 149.2
+   },
+   "flight_dji003_21_8": {
+    "completed": 549,
+    "spawned": 1222,
+    "mean_tis_s": 128.21235679214402,
+    "total_tis_veh_h": 43.52097222222222,
+    "mean_queue": 91.0049715909091,
+    "real_completed": 796,
+    "real_mean_tis_s": 104.23342880523731,
+    "wall_s": 2554.6
+   }
+  },
+  "g_2-35.50_8-28.94_6-47.75_4-23.54": {
+   "flight_dji0007": {
+    "completed": 194,
+    "spawned": 549,
+    "mean_tis_s": 58.161657559198545,
+    "total_tis_veh_h": 8.869652777777778,
+    "mean_queue": 43.918,
+    "real_completed": 258,
+    "real_mean_tis_s": 51.330145719489984,
+    "wall_s": 366.8
+   },
+   "flight_dji0005_21_8": {
+    "completed": 119,
+    "spawned": 405,
+    "mean_tis_s": 42.68703703703704,
+    "total_tis_veh_h": 4.802291666666667,
+    "mean_queue": 38.58878504672897,
+    "real_completed": 137,
+    "real_mean_tis_s": 41.846296296296295,
+    "wall_s": 149.6
+   },
+   "flight_dji003_21_8": {
+    "completed": 574,
+    "spawned": 1222,
+    "mean_tis_s": 125.33326513911621,
+    "total_tis_veh_h": 42.543680555555554,
+    "mean_queue": 86.9598721590909,
+    "real_completed": 796,
+    "real_mean_tis_s": 104.23342880523731,
+    "wall_s": 2457.6
+   }
+  },
+  "g_2-35.50_8-28.94_6-47.75_4-39.23": {
+   "flight_dji0007": {
+    "completed": 194,
+    "spawned": 549,
+    "mean_tis_s": 58.161657559198545,
+    "total_tis_veh_h": 8.869652777777778,
+    "mean_queue": 43.918,
+    "real_completed": 258,
+    "real_mean_tis_s": 51.330145719489984,
+    "wall_s": 367.2
+   },
+   "flight_dji0005_21_8": {
+    "completed": 119,
+    "spawned": 405,
+    "mean_tis_s": 42.68703703703704,
+    "total_tis_veh_h": 4.802291666666667,
+    "mean_queue": 38.58878504672897,
+    "real_completed": 137,
+    "real_mean_tis_s": 41.846296296296295,
+    "wall_s": 149.6
+   },
+   "flight_dji003_21_8": {
+    "completed": 503,
+    "spawned": 1222,
+    "mean_tis_s": 128.2105155482815,
+    "total_tis_veh_h": 43.52034722222222,
+    "mean_queue": 89.7294034090909,
+    "real_completed": 796,
+    "real_mean_tis_s": 104.23342880523731,
+    "wall_s": 2627.2
+   }
+  },
+  "g_2-35.50_8-28.94_6-47.75_4-47.07": {
+   "flight_dji0007": {
+    "completed": 194,
+    "spawned": 549,
+    "mean_tis_s": 58.161657559198545,
+    "total_tis_veh_h": 8.869652777777778,
+    "mean_queue": 43.918,
+    "real_completed": 258,
+    "real_mean_tis_s": 51.330145719489984,
+    "wall_s": 366.0
+   },
+   "flight_dji0005_21_8": {
+    "completed": 119,
+    "spawned": 405,
+    "mean_tis_s": 42.68703703703704,
+    "total_tis_veh_h": 4.802291666666667,
+    "mean_queue": 38.58878504672897,
+    "real_completed": 137,
+    "real_mean_tis_s": 41.846296296296295,
+    "wall_s": 137.1
+   },
+   "flight_dji003_21_8": {
+    "completed": 561,
+    "spawned": 1222,
+    "mean_tis_s": 121.52004909983633,
+    "total_tis_veh_h": 41.24930555555556,
+    "mean_queue": 86.6377840909091,
+    "real_completed": 796,
+    "real_mean_tis_s": 104.23342880523731,
+    "wall_s": 2439.7
+   }
+  },
+  "g_2-35.50_8-28.94_6-47.75_4-62.76": {
+   "flight_dji0007": {
+    "completed": 194,
+    "spawned": 549,
+    "mean_tis_s": 58.161657559198545,
+    "total_tis_veh_h": 8.869652777777778,
+    "mean_queue": 43.918,
+    "real_completed": 258,
+    "real_mean_tis_s": 51.330145719489984,
+    "wall_s": 367.4
+   },
+   "flight_dji0005_21_8": {
+    "completed": 119,
+    "spawned": 405,
+    "mean_tis_s": 42.68703703703704,
+    "total_tis_veh_h": 4.802291666666667,
+    "mean_queue": 38.58878504672897,
+    "real_completed": 137,
+    "real_mean_tis_s": 41.846296296296295,
+    "wall_s": 121.8
+   },
+   "flight_dji003_21_8": {
+    "completed": 580,
+    "spawned": 1222,
+    "mean_tis_s": 120.08510638297872,
+    "total_tis_veh_h": 40.76222222222222,
+    "mean_queue": 84.32688210227273,
+    "real_completed": 796,
+    "real_mean_tis_s": 104.23342880523731,
+    "wall_s": 2493.7
+   }
+  },
+  "g_2-15.09_8-14.47_6-35.81_4-62.76": {
+   "flight_dji0007": {
+    "completed": 182,
+    "spawned": 549,
+    "mean_tis_s": 57.6712204007286,
+    "total_tis_veh_h": 8.79486111111111,
+    "mean_queue": 42.5735,
+    "real_completed": 258,
+    "real_mean_tis_s": 51.330145719489984,
+    "wall_s": 324.0
+   },
+   "flight_dji0005_21_8": {
+    "completed": 109,
+    "spawned": 405,
+    "mean_tis_s": 42.53086419753087,
+    "total_tis_veh_h": 4.784722222222222,
+    "mean_queue": 36.04127725856698,
+    "real_completed": 137,
+    "real_mean_tis_s": 41.846296296296295,
+    "wall_s": 150.2
+   },
+   "flight_dji003_21_8": {
+    "completed": 573,
+    "spawned": 1222,
+    "mean_tis_s": 121.08428805237315,
+    "total_tis_veh_h": 41.10138888888889,
+    "mean_queue": 86.62926136363636,
+    "real_completed": 796,
+    "real_mean_tis_s": 104.23342880523731,
+    "wall_s": 2020.5
+   }
+  },
+  "g_2-17.75_8-15.63_6-35.81_4-62.76": {
+   "flight_dji0007": {
+    "completed": 181,
+    "spawned": 549,
+    "mean_tis_s": 57.82559198542805,
+    "total_tis_veh_h": 8.818402777777777,
+    "mean_queue": 43.4725,
+    "real_completed": 258,
+    "real_mean_tis_s": 51.330145719489984,
+    "wall_s": 328.7
+   },
+   "flight_dji0005_21_8": {
+    "completed": 113,
+    "spawned": 405,
+    "mean_tis_s": 42.870987654320984,
+    "total_tis_veh_h": 4.822986111111111,
+    "mean_queue": 36.231308411214954,
+    "real_completed": 137,
+    "real_mean_tis_s": 41.846296296296295,
+    "wall_s": 153.0
+   },
+   "flight_dji003_21_8": {
+    "completed": 585,
+    "spawned": 1222,
+    "mean_tis_s": 121.4189852700491,
+    "total_tis_veh_h": 41.215,
+    "mean_queue": 86.14293323863636,
+    "real_completed": 796,
+    "real_mean_tis_s": 104.23342880523731,
+    "wall_s": 1795.0
+   }
+  },
+  "g_2-16.51_8-14.47_6-35.81_4-62.76": {
+   "flight_dji0007": {
+    "completed": 176,
+    "spawned": 549,
+    "mean_tis_s": 57.71584699453552,
+    "total_tis_veh_h": 8.801666666666666,
+    "mean_queue": 43.4905,
+    "real_completed": 258,
+    "real_mean_tis_s": 51.330145719489984,
+    "wall_s": 329.4
+   },
+   "flight_dji0005_21_8": {
+    "completed": 111,
+    "spawned": 405,
+    "mean_tis_s": 42.65679012345679,
+    "total_tis_veh_h": 4.7988888888888885,
+    "mean_queue": 35.70015576323988,
+    "real_completed": 137,
+    "real_mean_tis_s": 41.846296296296295,
+    "wall_s": 152.6
+   },
+   "flight_dji003_21_8": {
+    "completed": 555,
+    "spawned": 1222,
+    "mean_tis_s": 123.98608837970541,
+    "total_tis_veh_h": 42.08638888888889,
+    "mean_queue": 89.27556818181819,
+    "real_completed": 796,
+    "real_mean_tis_s": 104.23342880523731,
+    "wall_s": 1852.1
+   }
+  },
+  "g_2-17.75_8-12.30_6-35.81_4-62.76": {
+   "flight_dji0007": {
+    "completed": 175,
+    "spawned": 549,
+    "mean_tis_s": 57.98770491803279,
+    "total_tis_veh_h": 8.843125,
+    "mean_queue": 43.452,
+    "real_completed": 258,
+    "real_mean_tis_s": 51.330145719489984,
+    "wall_s": 331.8
+   },
+   "flight_dji0005_21_8": {
+    "completed": 111,
+    "spawned": 405,
+    "mean_tis_s": 42.67407407407408,
+    "total_tis_veh_h": 4.800833333333333,
+    "mean_queue": 36.07788161993769,
+    "real_completed": 137,
+    "real_mean_tis_s": 41.846296296296295,
+    "wall_s": 152.8
+   },
+   "flight_dji003_21_8": {
+    "completed": 550,
+    "spawned": 1222,
+    "mean_tis_s": 124.37643207855974,
+    "total_tis_veh_h": 42.21888888888889,
+    "mean_queue": 89.69477982954545,
+    "real_completed": 796,
+    "real_mean_tis_s": 104.23342880523731,
+    "wall_s": 1760.7
+   }
+  },
+  "g_2-20.41_8-14.47_6-35.81_4-62.76": {
+   "flight_dji0007": {
+    "completed": 185,
+    "spawned": 549,
+    "mean_tis_s": 57.455373406193075,
+    "total_tis_veh_h": 8.761944444444444,
+    "mean_queue": 43.038,
+    "real_completed": 258,
+    "real_mean_tis_s": 51.330145719489984,
+    "wall_s": 332.0
+   },
+   "flight_dji0005_21_8": {
+    "completed": 113,
+    "spawned": 405,
+    "mean_tis_s": 42.70740740740741,
+    "total_tis_veh_h": 4.804583333333333,
+    "mean_queue": 36.175233644859816,
+    "real_completed": 137,
+    "real_mean_tis_s": 41.846296296296295,
+    "wall_s": 152.9
+   },
+   "flight_dji003_21_8": {
+    "completed": 582,
+    "spawned": 1222,
+    "mean_tis_s": 123.00122749590835,
+    "total_tis_veh_h": 41.75208333333333,
+    "mean_queue": 87.05042613636364,
+    "real_completed": 796,
+    "real_mean_tis_s": 104.23342880523731,
+    "wall_s": 1961.8
+   }
+  },
+  "g_2-19.17_8-14.47_6-35.81_4-62.76": {
+   "flight_dji0007": {
+    "completed": 179,
+    "spawned": 549,
+    "mean_tis_s": 57.60883424408014,
+    "total_tis_veh_h": 8.785347222222223,
+    "mean_queue": 43.751,
+    "real_completed": 258,
+    "real_mean_tis_s": 51.330145719489984,
+    "wall_s": 332.0
+   },
+   "flight_dji0005_21_8": {
+    "completed": 112,
+    "spawned": 405,
+    "mean_tis_s": 42.714814814814815,
+    "total_tis_veh_h": 4.805416666666667,
+    "mean_queue": 36.13395638629284,
+    "real_completed": 137,
+    "real_mean_tis_s": 41.846296296296295,
+    "wall_s": 153.3
+   },
+   "flight_dji003_21_8": {
+    "completed": 596,
+    "spawned": 1222,
+    "mean_tis_s": 121.04909983633388,
+    "total_tis_veh_h": 41.089444444444446,
+    "mean_queue": 86.18199573863636,
+    "real_completed": 796,
+    "real_mean_tis_s": 104.23342880523731,
+    "wall_s": 2107.9
+   }
+  },
+  "g_2-17.75_8-14.47_6-33.31_4-62.76": {
+   "flight_dji0007": {
+    "completed": 177,
+    "spawned": 549,
+    "mean_tis_s": 57.9867941712204,
+    "total_tis_veh_h": 8.842986111111111,
+    "mean_queue": 42.5305,
+    "real_completed": 258,
+    "real_mean_tis_s": 51.330145719489984,
+    "wall_s": 332.6
+   },
+   "flight_dji0005_21_8": {
+    "completed": 111,
+    "spawned": 405,
+    "mean_tis_s": 42.80864197530864,
+    "total_tis_veh_h": 4.815972222222222,
+    "mean_queue": 36.25545171339564,
+    "real_completed": 137,
+    "real_mean_tis_s": 41.846296296296295,
+    "wall_s": 146.1
+   },
+   "flight_dji003_21_8": {
+    "completed": 570,
+    "spawned": 1222,
+    "mean_tis_s": 121.81976268412438,
+    "total_tis_veh_h": 41.35104166666667,
+    "mean_queue": 87.59730113636364,
+    "real_completed": 796,
+    "real_mean_tis_s": 104.23342880523731,
+    "wall_s": 1800.5
+   }
+  },
+  "g_2-17.75_8-13.46_6-35.81_4-62.76": {
+   "flight_dji0007": {
+    "completed": 170,
+    "spawned": 549,
+    "mean_tis_s": 58.10792349726776,
+    "total_tis_veh_h": 8.861458333333333,
+    "mean_queue": 43.574,
+    "real_completed": 258,
+    "real_mean_tis_s": 51.330145719489984,
+    "wall_s": 333.5
+   },
+   "flight_dji0005_21_8": {
+    "completed": 110,
+    "spawned": 405,
+    "mean_tis_s": 42.812345679012346,
+    "total_tis_veh_h": 4.816388888888889,
+    "mean_queue": 35.63473520249221,
+    "real_completed": 137,
+    "real_mean_tis_s": 41.846296296296295,
+    "wall_s": 154.0
+   },
+   "flight_dji003_21_8": {
+    "completed": 548,
+    "spawned": 1222,
+    "mean_tis_s": 124.80032733224222,
+    "total_tis_veh_h": 42.36277777777778,
+    "mean_queue": 90.07865767045455,
+    "real_completed": 796,
+    "real_mean_tis_s": 104.23342880523731,
+    "wall_s": 2078.5
+   }
+  },
+  "g_2-17.75_8-14.47_6-35.81_4-62.76": {
+   "flight_dji0007": {
+    "completed": 170,
+    "spawned": 549,
+    "mean_tis_s": 58.134790528233154,
+    "total_tis_veh_h": 8.865555555555556,
+    "mean_queue": 43.3795,
+    "real_completed": 258,
+    "real_mean_tis_s": 51.330145719489984,
+    "wall_s": 333.9
+   },
+   "flight_dji0005_21_8": {
+    "completed": 111,
+    "spawned": 405,
+    "mean_tis_s": 42.80864197530864,
+    "total_tis_veh_h": 4.815972222222222,
+    "mean_queue": 36.17834890965732,
+    "real_completed": 137,
+    "real_mean_tis_s": 41.846296296296295,
+    "wall_s": 153.1
+   },
+   "flight_dji003_21_8": {
+    "completed": 548,
+    "spawned": 1222,
+    "mean_tis_s": 126.29030278232406,
+    "total_tis_veh_h": 42.868541666666665,
+    "mean_queue": 90.54634232954545,
+    "real_completed": 796,
+    "real_mean_tis_s": 104.23342880523731,
+    "wall_s": 1874.7
+   }
+  },
+  "g_2-17.75_8-16.64_6-35.81_4-62.76": {
+   "flight_dji0007": {
+    "completed": 174,
+    "spawned": 549,
+    "mean_tis_s": 57.82468123861567,
+    "total_tis_veh_h": 8.81826388888889,
+    "mean_queue": 43.9995,
+    "real_completed": 258,
+    "real_mean_tis_s": 51.330145719489984,
+    "wall_s": 334.0
+   },
+   "flight_dji0005_21_8": {
+    "completed": 113,
+    "spawned": 405,
+    "mean_tis_s": 42.88395061728395,
+    "total_tis_veh_h": 4.8244444444444445,
+    "mean_queue": 36.77258566978193,
+    "real_completed": 137,
+    "real_mean_tis_s": 41.846296296296295,
+    "wall_s": 151.9
+   },
+   "flight_dji003_21_8": {
+    "completed": 575,
+    "spawned": 1222,
+    "mean_tis_s": 123.564852700491,
+    "total_tis_veh_h": 41.94340277777778,
+    "mean_queue": 88.28888494318181,
+    "real_completed": 796,
+    "real_mean_tis_s": 104.23342880523731,
+    "wall_s": 2044.6
+   }
+  },
+  "g_2-17.75_8-14.47_6-30.44_4-62.76": {
+   "flight_dji0007": {
+    "completed": 175,
+    "spawned": 549,
+    "mean_tis_s": 58.02504553734062,
+    "total_tis_veh_h": 8.848819444444445,
+    "mean_queue": 42.766,
+    "real_completed": 258,
+    "real_mean_tis_s": 51.330145719489984,
+    "wall_s": 334.3
+   },
+   "flight_dji0005_21_8": {
+    "completed": 111,
+    "spawned": 405,
+    "mean_tis_s": 42.80864197530864,
+    "total_tis_veh_h": 4.815972222222222,
+    "mean_queue": 36.412772585669785,
+    "real_completed": 137,
+    "real_mean_tis_s": 41.846296296296295,
+    "wall_s": 160.6
+   },
+   "flight_dji003_21_8": {
+    "completed": 561,
+    "spawned": 1222,
+    "mean_tis_s": 123.1411620294599,
+    "total_tis_veh_h": 41.79958333333333,
+    "mean_queue": 88.48615056818181,
+    "real_completed": 796,
+    "real_mean_tis_s": 104.23342880523731,
+    "wall_s": 2085.5
+   }
+  },
+  "g_2-17.75_8-14.47_6-38.68_4-62.76": {
+   "flight_dji0007": {
+    "completed": 168,
+    "spawned": 549,
+    "mean_tis_s": 58.2103825136612,
+    "total_tis_veh_h": 8.877083333333333,
+    "mean_queue": 43.742,
+    "real_completed": 258,
+    "real_mean_tis_s": 51.330145719489984,
+    "wall_s": 334.1
+   },
+   "flight_dji0005_21_8": {
+    "completed": 111,
+    "spawned": 405,
+    "mean_tis_s": 42.80864197530864,
+    "total_tis_veh_h": 4.815972222222222,
+    "mean_queue": 36.04205607476636,
+    "real_completed": 137,
+    "real_mean_tis_s": 41.846296296296295,
+    "wall_s": 145.2
+   },
+   "flight_dji003_21_8": {
+    "completed": 586,
+    "spawned": 1222,
+    "mean_tis_s": 121.53314238952537,
+    "total_tis_veh_h": 41.25375,
+    "mean_queue": 85.48401988636364,
+    "real_completed": 796,
+    "real_mean_tis_s": 104.23342880523731,
+    "wall_s": 1735.1
+   }
+  },
+  "g_2-17.75_8-14.47_6-41.18_4-62.76": {
+   "flight_dji0007": {
+    "completed": 170,
+    "spawned": 549,
+    "mean_tis_s": 58.107012750455375,
+    "total_tis_veh_h": 8.861319444444444,
+    "mean_queue": 43.581,
+    "real_completed": 258,
+    "real_mean_tis_s": 51.330145719489984,
+    "wall_s": 332.6
+   },
+   "flight_dji0005_21_8": {
+    "completed": 111,
+    "spawned": 405,
+    "mean_tis_s": 42.80864197530864,
+    "total_tis_veh_h": 4.815972222222222,
+    "mean_queue": 36.033489096573206,
+    "real_completed": 137,
+    "real_mean_tis_s": 41.846296296296295,
+    "wall_s": 154.1
+   },
+   "flight_dji003_21_8": {
+    "completed": 603,
+    "spawned": 1222,
+    "mean_tis_s": 118.16264320785598,
+    "total_tis_veh_h": 40.109652777777775,
+    "mean_queue": 82.9698153409091,
+    "real_completed": 796,
+    "real_mean_tis_s": 104.23342880523731,
+    "wall_s": 1902.2
+   }
+  },
+  "g_2-17.75_8-14.47_6-35.81_4-53.35": {
+   "flight_dji0007": {
+    "completed": 170,
+    "spawned": 549,
+    "mean_tis_s": 58.134790528233154,
+    "total_tis_veh_h": 8.865555555555556,
+    "mean_queue": 43.3795,
+    "real_completed": 258,
+    "real_mean_tis_s": 51.330145719489984,
+    "wall_s": 333.9
+   },
+   "flight_dji0005_21_8": {
+    "completed": 111,
+    "spawned": 405,
+    "mean_tis_s": 42.80864197530864,
+    "total_tis_veh_h": 4.815972222222222,
+    "mean_queue": 36.17834890965732,
+    "real_completed": 137,
+    "real_mean_tis_s": 41.846296296296295,
+    "wall_s": 93.8
+   },
+   "flight_dji003_21_8": {
+    "completed": 588,
+    "spawned": 1222,
+    "mean_tis_s": 120.45703764320785,
+    "total_tis_veh_h": 40.88847222222222,
+    "mean_queue": 84.7002840909091,
+    "real_completed": 796,
+    "real_mean_tis_s": 104.23342880523731,
+    "wall_s": 1684.2
+   }
+  },
+  "g_2-17.75_8-14.47_6-35.81_4-58.37": {
+   "flight_dji0007": {
+    "completed": 170,
+    "spawned": 549,
+    "mean_tis_s": 58.134790528233154,
+    "total_tis_veh_h": 8.865555555555556,
+    "mean_queue": 43.3795,
+    "real_completed": 258,
+    "real_mean_tis_s": 51.330145719489984,
+    "wall_s": 333.9
+   },
+   "flight_dji0005_21_8": {
+    "completed": 111,
+    "spawned": 405,
+    "mean_tis_s": 42.80864197530864,
+    "total_tis_veh_h": 4.815972222222222,
+    "mean_queue": 36.17834890965732,
+    "real_completed": 137,
+    "real_mean_tis_s": 41.846296296296295,
+    "wall_s": 150.5
+   },
+   "flight_dji003_21_8": {
+    "completed": 549,
+    "spawned": 1222,
+    "mean_tis_s": 123.55871522094927,
+    "total_tis_veh_h": 41.941319444444446,
+    "mean_queue": 88.61470170454545,
+    "real_completed": 796,
+    "real_mean_tis_s": 104.23342880523731,
+    "wall_s": 2097.9
+   }
+  },
+  "g_2-17.75_8-14.47_6-35.81_4-67.78": {
+   "flight_dji0007": {
+    "completed": 170,
+    "spawned": 549,
+    "mean_tis_s": 58.134790528233154,
+    "total_tis_veh_h": 8.865555555555556,
+    "mean_queue": 43.3795,
+    "real_completed": 258,
+    "real_mean_tis_s": 51.330145719489984,
+    "wall_s": 333.8
+   },
+   "flight_dji0005_21_8": {
+    "completed": 111,
+    "spawned": 405,
+    "mean_tis_s": 42.80864197530864,
+    "total_tis_veh_h": 4.815972222222222,
+    "mean_queue": 36.17834890965732,
+    "real_completed": 137,
+    "real_mean_tis_s": 41.846296296296295,
+    "wall_s": 116.7
+   },
+   "flight_dji003_21_8": {
+    "completed": 576,
+    "spawned": 1222,
+    "mean_tis_s": 122.09349427168576,
+    "total_tis_veh_h": 41.443958333333335,
+    "mean_queue": 87.4873934659091,
+    "real_completed": 796,
+    "real_mean_tis_s": 104.23342880523731,
+    "wall_s": 1808.9
+   }
+  },
+  "g_2-17.75_8-14.47_6-35.81_4-72.17": {
+   "flight_dji0007": {
+    "completed": 170,
+    "spawned": 549,
+    "mean_tis_s": 58.134790528233154,
+    "total_tis_veh_h": 8.865555555555556,
+    "mean_queue": 43.3795,
+    "real_completed": 258,
+    "real_mean_tis_s": 51.330145719489984,
+    "wall_s": 333.8
+   },
+   "flight_dji0005_21_8": {
+    "completed": 111,
+    "spawned": 405,
+    "mean_tis_s": 42.80864197530864,
+    "total_tis_veh_h": 4.815972222222222,
+    "mean_queue": 36.17834890965732,
+    "real_completed": 137,
+    "real_mean_tis_s": 41.846296296296295,
+    "wall_s": 153.6
+   },
+   "flight_dji003_21_8": {
+    "completed": 517,
+    "spawned": 1222,
+    "mean_tis_s": 127.35965630114566,
+    "total_tis_veh_h": 43.23152777777778,
+    "mean_queue": 93.73366477272727,
+    "real_completed": 796,
+    "real_mean_tis_s": 104.23342880523731,
+    "wall_s": 1963.6
+   }
+  }
+ },
+ "wall_clock_s": 4775.1
+}

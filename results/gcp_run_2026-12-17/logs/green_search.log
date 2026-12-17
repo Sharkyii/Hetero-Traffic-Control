@@ -1,0 +1,26 @@
+baseline greens (real): {2: 35.5, 8: 28.94, 6: 47.75, 4: 31.38}
+Webster: Y=1.10  C0=inf s  greens {2: 38.0, 8: 43.5, 6: 55.3, 4: 23.2}
+round 1: 23 plans x 3 flights
+    10/69 runs (782 s)
+    20/69 runs (1525 s)
+    30/69 runs (2004 s)
+    40/69 runs (2264 s)
+    50/69 runs (2353 s)
+    60/69 runs (2526 s)
+    69/69 runs (2667 s)
+round 2: 17 plans
+    10/51 runs (334 s)
+    20/51 runs (640 s)
+    30/51 runs (783 s)
+    40/51 runs (1809 s)
+    50/51 runs (2098 s)
+    51/51 runs (2108 s)
+
+Baseline (real greens): completed 852, mean time in system 93.9 s
+Replayed real signal:   completed 967, mean time in system 86.6 s
+Best plan (round1 arm 2 x0.5): completed 915, mean time in system 88.6 s
+  arm   real green   best green   Webster
+    2        35.5         17.8      38.0
+    8        28.9         28.9      43.5
+    6        47.8         47.8      55.3
+    4        31.4         31.4      23.2

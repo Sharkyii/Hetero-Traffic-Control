@@ -1,0 +1,47 @@
+{
+ "source": "flight_dji0007",
+ "n_frames": 500,
+ "fps": 4,
+ "segments": [
+  {
+   "arm": 4,
+   "first_entry": 4,
+   "last_entry": 39,
+   "entries": 8,
+   "off_phase_entries": 4,
+   "start_frame": 0,
+   "end_frame": 42,
+   "truncated": true
+  },
+  {
+   "arm": 2,
+   "first_entry": 44,
+   "last_entry": 170,
+   "entries": 49,
+   "off_phase_entries": 16,
+   "start_frame": 42,
+   "end_frame": 175,
+   "truncated": false
+  },
+  {
+   "arm": 8,
+   "first_entry": 185,
+   "last_entry": 315,
+   "entries": 37,
+   "off_phase_entries": 5,
+   "start_frame": 177,
+   "end_frame": 319,
+   "truncated": false
+  },
+  {
+   "arm": 6,
+   "first_entry": 323,
+   "last_entry": 495,
+   "entries": 79,
+   "off_phase_entries": 11,
+   "start_frame": 319,
+   "end_frame": 500,
+   "truncated": true
+  }
+ ]
+}

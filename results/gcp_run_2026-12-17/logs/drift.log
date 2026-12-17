@@ -1,0 +1,47 @@
+51 held-out windows x 4 configurations, 32 workers
+  20/204 windows done (40 s)
+  40/204 windows done (63 s)
+  60/204 windows done (86 s)
+  80/204 windows done (111 s)
+  100/204 windows done (135 s)
+  120/204 windows done (154 s)
+  140/204 windows done (169 s)
+  160/204 windows done (179 s)
+  180/204 windows done (187 s)
+  200/204 windows done (193 s)
+  204/204 windows done (196 s)
+
+At 10 s (all held-out windows):
+  metric               config                   real      sim     diff      MAE    %err   WAPE%
+  stopline             model1_calibrated       28.08    21.49    -6.59     8.08   -23.5    28.8
+  queue                model1_calibrated      166.20   170.67     4.47    14.98     2.7     9.0
+  density              model1_calibrated      101.05   104.54     3.49     4.23     3.5     4.2
+  rush_pcu             model1_calibrated      178.19   182.60     4.41     6.33     2.5     3.6
+  speed                model1_calibrated        0.59     0.61     0.02     0.09     2.5    15.9
+  pos_err_start        model1_calibrated        0.00     6.45     6.45     6.45                
+  pos_err_all          model1_calibrated        0.00     6.47     6.47     6.47                
+  pos_err_stay_still   model1_calibrated        0.00     7.19     7.19     7.19                
+  stopline             model1_previous         28.08    16.84   -11.24    11.43   -40.0    40.7
+  queue                model1_previous        166.20   205.80    39.61    39.61    23.8    23.8
+  density              model1_previous        101.05   106.73     5.68     5.95     5.6     5.9
+  rush_pcu             model1_previous        178.19   186.23     8.04     8.63     4.5     4.8
+  speed                model1_previous          0.59     0.31    -0.28     0.28   -47.6    47.6
+  pos_err_start        model1_previous          0.00     6.62     6.62     6.62                
+  pos_err_all          model1_previous          0.00     6.87     6.87     6.87                
+  pos_err_stay_still   model1_previous          0.00     7.17     7.17     7.17                
+  stopline             model2_calibrated       28.08    15.90   -12.18    12.22   -43.4    43.5
+  queue                model2_calibrated      166.20   196.90    30.71    31.33    18.5    18.9
+  density              model2_calibrated      101.05   107.11     6.06     6.20     6.0     6.1
+  rush_pcu             model2_calibrated      178.19   187.30     9.12     9.31     5.1     5.2
+  speed                model2_calibrated        0.59     0.40    -0.19     0.20   -32.7    34.0
+  pos_err_start        model2_calibrated        0.00     6.23     6.23     6.23                
+  pos_err_all          model2_calibrated        0.00     6.52     6.52     6.52                
+  pos_err_stay_still   model2_calibrated        0.00     7.20     7.20     7.20                
+  stopline             model2_previous         28.08    15.75   -12.33    12.37   -43.9    44.1
+  queue                model2_previous        166.20   197.71    31.51    31.55    19.0    19.0
+  density              model2_previous        101.05   107.18     6.13     6.24     6.1     6.2
+  rush_pcu             model2_previous        178.19   187.46     9.27     9.45     5.2     5.3
+  speed                model2_previous          0.59     0.40    -0.20     0.20   -33.1    34.3
+  pos_err_start        model2_previous          0.00     6.50     6.50     6.50                
+  pos_err_all          model2_previous          0.00     6.76     6.76     6.76                
+  pos_err_stay_still   model2_previous          0.00     7.19     7.19     7.19                

@@ -1,0 +1,37 @@
+{
+ "source": "flight_dji0005_21_8",
+ "n_frames": 321,
+ "fps": 4,
+ "segments": [
+  {
+   "arm": 2,
+   "first_entry": 3,
+   "last_entry": 91,
+   "entries": 27,
+   "off_phase_entries": 3,
+   "start_frame": 0,
+   "end_frame": 96,
+   "truncated": true
+  },
+  {
+   "arm": 8,
+   "first_entry": 104,
+   "last_entry": 201,
+   "entries": 31,
+   "off_phase_entries": 20,
+   "start_frame": 96,
+   "end_frame": 205,
+   "truncated": false
+  },
+  {
+   "arm": 6,
+   "first_entry": 208,
+   "last_entry": 317,
+   "entries": 38,
+   "off_phase_entries": 14,
+   "start_frame": 205,
+   "end_frame": 321,
+   "truncated": true
+  }
+ ]
+}

@@ -1,0 +1,107 @@
+{
+ "source": "flight_dji003_21_8",
+ "n_frames": 1408,
+ "fps": 4,
+ "segments": [
+  {
+   "arm": 6,
+   "first_entry": 1,
+   "last_entry": 165,
+   "entries": 60,
+   "off_phase_entries": 9,
+   "start_frame": 0,
+   "end_frame": 169,
+   "truncated": true
+  },
+  {
+   "arm": 4,
+   "first_entry": 173,
+   "last_entry": 302,
+   "entries": 53,
+   "off_phase_entries": 13,
+   "start_frame": 169,
+   "end_frame": 304,
+   "truncated": false
+  },
+  {
+   "arm": 2,
+   "first_entry": 306,
+   "last_entry": 455,
+   "entries": 53,
+   "off_phase_entries": 14,
+   "start_frame": 304,
+   "end_frame": 460,
+   "truncated": false
+  },
+  {
+   "arm": 8,
+   "first_entry": 475,
+   "last_entry": 577,
+   "entries": 33,
+   "off_phase_entries": 10,
+   "start_frame": 467,
+   "end_frame": 582,
+   "truncated": false
+  },
+  {
+   "arm": 6,
+   "first_entry": 586,
+   "last_entry": 779,
+   "entries": 89,
+   "off_phase_entries": 26,
+   "start_frame": 582,
+   "end_frame": 780,
+   "truncated": false
+  },
+  {
+   "arm": 4,
+   "first_entry": 781,
+   "last_entry": 901,
+   "entries": 60,
+   "off_phase_entries": 15,
+   "start_frame": 780,
+   "end_frame": 905,
+   "truncated": false
+  },
+  {
+   "arm": 2,
+   "first_entry": 909,
+   "last_entry": 1057,
+   "entries": 49,
+   "off_phase_entries": 24,
+   "start_frame": 905,
+   "end_frame": 1061,
+   "truncated": false
+  },
+  {
+   "arm": 8,
+   "first_entry": 1064,
+   "last_entry": 1194,
+   "entries": 57,
+   "off_phase_entries": 9,
+   "start_frame": 1061,
+   "end_frame": 1196,
+   "truncated": false
+  },
+  {
+   "arm": 6,
+   "first_entry": 1197,
+   "last_entry": 1384,
+   "entries": 107,
+   "off_phase_entries": 17,
+   "start_frame": 1196,
+   "end_frame": 1386,
+   "truncated": false
+  },
+  {
+   "arm": 4,
+   "first_entry": 1388,
+   "last_entry": 1404,
+   "entries": 9,
+   "off_phase_entries": 2,
+   "start_frame": 1386,
+   "end_frame": 1408,
+   "truncated": true
+  }
+ ]
+}

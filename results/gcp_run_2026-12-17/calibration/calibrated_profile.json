@@ -1,0 +1,61 @@
+{
+  "params": {
+    "idm.IDM_A": 0.6219354349845367,
+    "idm.IDM_B": 1.2881387740119397,
+    "idm.IDM_T": 0.2502038724270669,
+    "idm.IDM_S0": 0.10275455451907592,
+    "lane.DRIVE_FORCE_SCALE": 20.0,
+    "lane.WALL_REPULSION_STRENGTH": 117.14114837817635,
+    "lane.WALL_REPULSION_RANGE": 0.3276658687396033,
+    "vp.small.repulsion_strength": 8358.232251662928,
+    "vp.small.repulsion_range": 0.44504473697552765,
+    "vp.medium.repulsion_strength": 1509.6912360032609,
+    "vp.medium.repulsion_range": 4.861120893018268,
+    "vp.large.repulsion_strength": 11545.866003184246,
+    "vp.large.repulsion_range": 1.5
+  },
+  "meta": {
+    "method": "(1+lambda)-ES on calibration windows, main simulator, real signal replayed",
+    "objective": "pos+discharge",
+    "objective_definition": "P/P0 + D/D0: P mean position error (m) over 1..10 s of vehicles present at window start; D mean |stop-line count error|; 0 = starting profile",
+    "start_profile": "results/gcp_run_2026-12-16/calibration/universal_profile.json",
+    "start_metrics": {
+      "pos_err_m": 3.727596236020587,
+      "stopline_mae": 5.944230769230769,
+      "pos_err_10s_m": 6.644463328793638,
+      "stopline_bias_10s": -10.538461538461538,
+      "queue_bias_10s": 39.61538461538461,
+      "speed_bias_10s": -0.3124446834212845,
+      "score": 2.0
+    },
+    "best_metrics": {
+      "pos_err_m": 3.717289463081453,
+      "stopline_mae": 4.4557692307692305,
+      "pos_err_10s_m": 6.6069687474763015,
+      "stopline_bias_10s": -6.730769230769231,
+      "queue_bias_10s": 7.346153846153846,
+      "speed_bias_10s": -0.013577280219104065,
+      "score": 1.746830608352794
+    },
+    "best_score": 1.746830608352794,
+    "tuned": [
+      "idm.IDM_A",
+      "idm.IDM_B",
+      "idm.IDM_T",
+      "idm.IDM_S0",
+      "lane.WALL_REPULSION_STRENGTH",
+      "lane.WALL_REPULSION_RANGE"
+    ],
+    "flights": [
+      "flight_dji0005_21_8",
+      "flight_dji0007",
+      "flight_dji003_21_8"
+    ],
+    "calibration_windows": 52,
+    "lam": 32,
+    "generations": 6,
+    "seed": 17,
+    "wall_clock_s": 9106.0
+  },
+  "saved_at": "2026-12-17T11:35:45"
+}

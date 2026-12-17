@@ -1,0 +1,528 @@
+
+Benchmark: 4 flights x 4 models = 16 runs | 4 workers | frames: full recording
+Profile: results/gcp_run_2026-12-17/calibration/calibrated_profile.json
+Output: /home/sharkyi/htc/results/gcp_run_2026-12-17/benchmark
+
+      [model2_vehicle_online_learner] Step  25/1408 ( 1.8%) | Active: 213 | Queues: 175 | Completed:  0 (0.0 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step  25/1408 ( 1.8%) | Active: 213 | Queues: 163 | Completed:  0 (0.0 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step  25/1408 ( 1.8%) | Active: 213 | Queues: 163 | Completed:  0 (0.0 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step  25/1408 ( 1.8%) | Active: 213 | Queues: 163 | Completed:  0 (0.0 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step  50/1408 ( 3.6%) | Active: 239 | Queues: 202 | Completed:  6 (4.2 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step  50/1408 ( 3.6%) | Active: 239 | Queues: 194 | Completed:  5 (3.8 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step  50/1408 ( 3.6%) | Active: 239 | Queues: 194 | Completed:  5 (3.8 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step  50/1408 ( 3.6%) | Active: 239 | Queues: 194 | Completed:  5 (3.8 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step  75/1408 ( 5.3%) | Active: 253 | Queues: 203 | Completed: 13 (8.8 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step  75/1408 ( 5.3%) | Active: 253 | Queues: 215 | Completed: 16 (11.2 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step  75/1408 ( 5.3%) | Active: 253 | Queues: 212 | Completed: 16 (11.2 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step  75/1408 ( 5.3%) | Active: 253 | Queues: 212 | Completed: 16 (11.2 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 100/1408 ( 7.1%) | Active: 265 | Queues: 224 | Completed: 23 (15.8 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 100/1408 ( 7.1%) | Active: 263 | Queues: 205 | Completed: 22 (15.4 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 100/1408 ( 7.1%) | Active: 263 | Queues: 219 | Completed: 23 (15.8 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 100/1408 ( 7.1%) | Active: 263 | Queues: 219 | Completed: 23 (15.8 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 125/1408 ( 8.9%) | Active: 280 | Queues: 235 | Completed: 26 (17.6 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 125/1408 ( 8.9%) | Active: 276 | Queues: 189 | Completed: 25 (17.2 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 125/1408 ( 8.9%) | Active: 276 | Queues: 203 | Completed: 27 (18.0 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 125/1408 ( 8.9%) | Active: 276 | Queues: 201 | Completed: 27 (18.0 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 150/1408 (10.7%) | Active: 288 | Queues: 241 | Completed: 27 (18.0 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 150/1408 (10.7%) | Active: 289 | Queues: 173 | Completed: 39 (29.4 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 150/1408 (10.7%) | Active: 287 | Queues: 190 | Completed: 34 (23.2 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 150/1408 (10.7%) | Active: 287 | Queues: 201 | Completed: 32 (21.8 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 175/1408 (12.4%) | Active: 304 | Queues: 188 | Completed: 51 (37.2 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 175/1408 (12.4%) | Active: 312 | Queues: 251 | Completed: 36 (24.6 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 175/1408 (12.4%) | Active: 309 | Queues: 203 | Completed: 47 (33.8 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 175/1408 (12.4%) | Active: 310 | Queues: 225 | Completed: 45 (33.0 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 200/1408 (14.2%) | Active: 308 | Queues: 225 | Completed: 65 (47.0 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 200/1408 (14.2%) | Active: 325 | Queues: 276 | Completed: 49 (35.8 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 200/1408 (14.2%) | Active: 318 | Queues: 214 | Completed: 62 (42.8 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 200/1408 (14.2%) | Active: 321 | Queues: 254 | Completed: 59 (47.0 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 225/1408 (16.0%) | Active: 318 | Queues: 230 | Completed: 76 (52.6 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 225/1408 (16.0%) | Active: 334 | Queues: 296 | Completed: 54 (39.0 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 225/1408 (16.0%) | Active: 322 | Queues: 220 | Completed: 69 (51.0 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 225/1408 (16.0%) | Active: 325 | Queues: 265 | Completed: 68 (60.2 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 250/1408 (17.8%) | Active: 325 | Queues: 231 | Completed: 89 (62.6 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 250/1408 (17.8%) | Active: 326 | Queues: 231 | Completed: 81 (58.8 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 250/1408 (17.8%) | Active: 343 | Queues: 299 | Completed: 59 (44.6 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 250/1408 (17.8%) | Active: 330 | Queues: 251 | Completed: 72 (62.4 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 275/1408 (19.5%) | Active: 335 | Queues: 247 | Completed: 99 (73.8 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 275/1408 (19.5%) | Active: 335 | Queues: 238 | Completed: 93 (66.0 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 275/1408 (19.5%) | Active: 354 | Queues: 303 | Completed: 69 (50.4 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 300/1408 (21.3%) | Active: 335 | Queues: 256 | Completed: 109 (82.0 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 275/1408 (19.5%) | Active: 334 | Queues: 259 | Completed: 84 (72.6 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 300/1408 (21.3%) | Active: 341 | Queues: 257 | Completed: 105 (73.8 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 300/1408 (21.3%) | Active: 365 | Queues: 316 | Completed: 81 (58.8 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 325/1408 (23.1%) | Active: 342 | Queues: 268 | Completed: 120 (94.8 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 300/1408 (21.3%) | Active: 343 | Queues: 261 | Completed: 95 (78.2 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 325/1408 (23.1%) | Active: 348 | Queues: 272 | Completed: 116 (87.2 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 325/1408 (23.1%) | Active: 376 | Queues: 327 | Completed: 87 (65.4 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 350/1408 (24.9%) | Active: 359 | Queues: 260 | Completed: 125 (102.2 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 325/1408 (23.1%) | Active: 351 | Queues: 267 | Completed: 103 (85.0 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 350/1408 (24.9%) | Active: 363 | Queues: 246 | Completed: 124 (94.6 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 350/1408 (24.9%) | Active: 392 | Queues: 347 | Completed: 91 (70.0 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 375/1408 (26.6%) | Active: 367 | Queues: 249 | Completed: 138 (110.4 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 350/1408 (24.9%) | Active: 365 | Queues: 294 | Completed: 113 (95.0 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 375/1408 (26.6%) | Active: 370 | Queues: 217 | Completed: 133 (104.8 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 400/1408 (28.4%) | Active: 369 | Queues: 243 | Completed: 152 (122.0 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 375/1408 (26.6%) | Active: 402 | Queues: 353 | Completed: 92 (71.0 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 375/1408 (26.6%) | Active: 378 | Queues: 302 | Completed: 130 (104.2 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 400/1408 (28.4%) | Active: 374 | Queues: 252 | Completed: 148 (114.4 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 425/1408 (30.2%) | Active: 373 | Queues: 289 | Completed: 171 (134.4 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 400/1408 (28.4%) | Active: 414 | Queues: 365 | Completed: 100 (77.8 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 425/1408 (30.2%) | Active: 381 | Queues: 270 | Completed: 164 (129.8 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 400/1408 (28.4%) | Active: 378 | Queues: 314 | Completed: 143 (112.4 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 450/1408 (32.0%) | Active: 377 | Queues: 301 | Completed: 179 (140.6 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 450/1408 (32.0%) | Active: 387 | Queues: 284 | Completed: 172 (134.8 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 425/1408 (30.2%) | Active: 387 | Queues: 330 | Completed: 148 (116.8 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 425/1408 (30.2%) | Active: 426 | Queues: 384 | Completed: 106 (82.6 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 475/1408 (33.7%) | Active: 382 | Queues: 313 | Completed: 182 (145.4 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 475/1408 (33.7%) | Active: 391 | Queues: 292 | Completed: 183 (144.6 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 450/1408 (32.0%) | Active: 395 | Queues: 331 | Completed: 149 (117.2 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 450/1408 (32.0%) | Active: 436 | Queues: 395 | Completed: 112 (86.8 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 500/1408 (35.5%) | Active: 386 | Queues: 296 | Completed: 188 (152.6 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 500/1408 (35.5%) | Active: 392 | Queues: 302 | Completed: 196 (156.4 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 475/1408 (33.7%) | Active: 405 | Queues: 325 | Completed: 157 (121.0 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 525/1408 (37.3%) | Active: 402 | Queues: 322 | Completed: 199 (164.2 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 475/1408 (33.7%) | Active: 448 | Queues: 403 | Completed: 116 (89.0 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 525/1408 (37.3%) | Active: 398 | Queues: 342 | Completed: 207 (166.2 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 550/1408 (39.1%) | Active: 410 | Queues: 347 | Completed: 206 (167.6 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 500/1408 (35.5%) | Active: 410 | Queues: 330 | Completed: 165 (127.2 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 550/1408 (39.1%) | Active: 402 | Queues: 308 | Completed: 212 (173.6 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 500/1408 (35.5%) | Active: 454 | Queues: 400 | Completed: 121 (95.2 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 575/1408 (40.8%) | Active: 419 | Queues: 317 | Completed: 213 (174.6 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 525/1408 (37.3%) | Active: 424 | Queues: 359 | Completed: 172 (134.2 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 575/1408 (40.8%) | Active: 410 | Queues: 285 | Completed: 218 (177.8 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 525/1408 (37.3%) | Active: 471 | Queues: 402 | Completed: 126 (100.8 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 600/1408 (42.6%) | Active: 433 | Queues: 302 | Completed: 219 (178.8 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 600/1408 (42.6%) | Active: 426 | Queues: 330 | Completed: 234 (186.6 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 550/1408 (39.1%) | Active: 435 | Queues: 341 | Completed: 174 (136.2 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 550/1408 (39.1%) | Active: 482 | Queues: 424 | Completed: 133 (107.8 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 625/1408 (44.4%) | Active: 431 | Queues: 318 | Completed: 242 (191.0 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 625/1408 (44.4%) | Active: 430 | Queues: 324 | Completed: 248 (192.8 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 575/1408 (40.8%) | Active: 448 | Queues: 365 | Completed: 183 (142.2 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 650/1408 (46.2%) | Active: 430 | Queues: 359 | Completed: 261 (199.8 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 575/1408 (40.8%) | Active: 495 | Queues: 441 | Completed: 137 (113.6 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 650/1408 (46.2%) | Active: 430 | Queues: 352 | Completed: 259 (199.0 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 675/1408 (47.9%) | Active: 434 | Queues: 370 | Completed: 270 (204.6 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 600/1408 (42.6%) | Active: 463 | Queues: 366 | Completed: 193 (151.0 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 675/1408 (47.9%) | Active: 432 | Queues: 357 | Completed: 269 (208.4 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 600/1408 (42.6%) | Active: 504 | Queues: 447 | Completed: 144 (118.8 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 700/1408 (49.7%) | Active: 446 | Queues: 361 | Completed: 278 (214.4 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 700/1408 (49.7%) | Active: 449 | Queues: 362 | Completed: 280 (214.6 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 625/1408 (44.4%) | Active: 460 | Queues: 382 | Completed: 203 (160.4 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 625/1408 (44.4%) | Active: 508 | Queues: 445 | Completed: 153 (123.0 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 725/1408 (51.5%) | Active: 455 | Queues: 381 | Completed: 289 (220.6 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 725/1408 (51.5%) | Active: 460 | Queues: 382 | Completed: 289 (220.6 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 650/1408 (46.2%) | Active: 466 | Queues: 370 | Completed: 213 (165.6 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 650/1408 (46.2%) | Active: 515 | Queues: 470 | Completed: 163 (128.8 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 750/1408 (53.3%) | Active: 459 | Queues: 398 | Completed: 298 (227.2 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 750/1408 (53.3%) | Active: 468 | Queues: 378 | Completed: 293 (222.8 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 675/1408 (47.9%) | Active: 470 | Queues: 375 | Completed: 223 (175.6 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 775/1408 (55.0%) | Active: 475 | Queues: 408 | Completed: 301 (229.0 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 775/1408 (55.0%) | Active: 483 | Queues: 366 | Completed: 295 (223.6 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 675/1408 (47.9%) | Active: 528 | Queues: 468 | Completed: 171 (134.4 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 700/1408 (49.7%) | Active: 487 | Queues: 378 | Completed: 233 (185.0 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 800/1408 (56.8%) | Active: 483 | Queues: 391 | Completed: 303 (229.8 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 800/1408 (56.8%) | Active: 496 | Queues: 338 | Completed: 307 (230.8 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 700/1408 (49.7%) | Active: 543 | Queues: 465 | Completed: 171 (134.4 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 725/1408 (51.5%) | Active: 501 | Queues: 387 | Completed: 246 (193.2 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 825/1408 (58.6%) | Active: 509 | Queues: 415 | Completed: 313 (235.0 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 825/1408 (58.6%) | Active: 515 | Queues: 396 | Completed: 323 (244.4 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 725/1408 (51.5%) | Active: 558 | Queues: 475 | Completed: 181 (143.8 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 750/1408 (53.3%) | Active: 501 | Queues: 431 | Completed: 256 (203.2 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 850/1408 (60.4%) | Active: 522 | Queues: 418 | Completed: 320 (238.4 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 850/1408 (60.4%) | Active: 519 | Queues: 396 | Completed: 335 (254.0 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 750/1408 (53.3%) | Active: 564 | Queues: 499 | Completed: 190 (149.2 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 775/1408 (55.0%) | Active: 514 | Queues: 455 | Completed: 262 (208.6 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 875/1408 (62.1%) | Active: 527 | Queues: 427 | Completed: 344 (259.4 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 875/1408 (62.1%) | Active: 537 | Queues: 459 | Completed: 325 (242.8 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 775/1408 (55.0%) | Active: 585 | Queues: 522 | Completed: 197 (153.2 PCU) | Saved Clear: 1.0s
+      [baseline_fixed_time] Step 800/1408 (56.8%) | Active: 525 | Queues: 449 | Completed: 268 (212.8 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 900/1408 (63.9%) | Active: 535 | Queues: 451 | Completed: 353 (266.6 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 900/1408 (63.9%) | Active: 547 | Queues: 457 | Completed: 330 (248.4 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 800/1408 (56.8%) | Active: 598 | Queues: 533 | Completed: 198 (153.6 PCU) | Saved Clear: 1.0s
+      [baseline_fixed_time] Step 825/1408 (58.6%) | Active: 546 | Queues: 490 | Completed: 278 (220.4 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 925/1408 (65.7%) | Active: 546 | Queues: 456 | Completed: 361 (275.2 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 925/1408 (65.7%) | Active: 561 | Queues: 430 | Completed: 335 (251.6 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 825/1408 (58.6%) | Active: 616 | Queues: 539 | Completed: 205 (158.2 PCU) | Saved Clear: 1.0s
+      [baseline_fixed_time] Step 850/1408 (60.4%) | Active: 556 | Queues: 504 | Completed: 285 (226.2 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 950/1408 (67.5%) | Active: 562 | Queues: 486 | Completed: 367 (280.0 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 950/1408 (67.5%) | Active: 575 | Queues: 430 | Completed: 350 (261.8 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 975/1408 (69.2%) | Active: 579 | Queues: 449 | Completed: 373 (284.2 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 850/1408 (60.4%) | Active: 633 | Queues: 544 | Completed: 212 (164.0 PCU) | Saved Clear: 1.0s
+      [baseline_fixed_time] Step 875/1408 (62.1%) | Active: 573 | Queues: 501 | Completed: 287 (228.2 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 975/1408 (69.2%) | Active: 592 | Queues: 457 | Completed: 366 (272.4 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 1000/1408 (71.0%) | Active: 591 | Queues: 448 | Completed: 384 (290.4 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 875/1408 (62.1%) | Active: 648 | Queues: 576 | Completed: 221 (170.6 PCU) | Saved Clear: 1.0s
+      [baseline_fixed_time] Step 900/1408 (63.9%) | Active: 583 | Queues: 494 | Completed: 291 (231.0 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 1000/1408 (71.0%) | Active: 594 | Queues: 497 | Completed: 374 (279.8 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 1025/1408 (72.8%) | Active: 599 | Queues: 478 | Completed: 396 (298.8 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 900/1408 (63.9%) | Active: 657 | Queues: 590 | Completed: 229 (176.8 PCU) | Saved Clear: 1.0s
+      [baseline_fixed_time] Step 925/1408 (65.7%) | Active: 600 | Queues: 509 | Completed: 299 (236.6 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 1025/1408 (72.8%) | Active: 601 | Queues: 533 | Completed: 378 (283.2 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 1050/1408 (74.6%) | Active: 600 | Queues: 481 | Completed: 402 (304.8 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 925/1408 (65.7%) | Active: 669 | Queues: 597 | Completed: 234 (180.6 PCU) | Saved Clear: 1.0s
+      [baseline_fixed_time] Step 950/1408 (67.5%) | Active: 618 | Queues: 553 | Completed: 302 (239.0 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 1050/1408 (74.6%) | Active: 610 | Queues: 544 | Completed: 387 (288.6 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 1075/1408 (76.3%) | Active: 603 | Queues: 499 | Completed: 416 (315.2 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 950/1408 (67.5%) | Active: 683 | Queues: 619 | Completed: 241 (184.0 PCU) | Saved Clear: 1.0s
+      [model1_h_qc_mpc] Step 1075/1408 (76.3%) | Active: 613 | Queues: 551 | Completed: 391 (294.4 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 975/1408 (69.2%) | Active: 636 | Queues: 555 | Completed: 304 (240.4 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 1100/1408 (78.1%) | Active: 609 | Queues: 496 | Completed: 428 (322.4 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 1100/1408 (78.1%) | Active: 625 | Queues: 579 | Completed: 400 (301.6 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 1125/1408 (79.9%) | Active: 607 | Queues: 502 | Completed: 435 (327.6 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 975/1408 (69.2%) | Active: 701 | Queues: 643 | Completed: 246 (187.2 PCU) | Saved Clear: 1.0s
+      [baseline_fixed_time] Step 1000/1408 (71.0%) | Active: 651 | Queues: 547 | Completed: 315 (247.8 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 1150/1408 (81.7%) | Active: 608 | Queues: 515 | Completed: 445 (337.6 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 1125/1408 (79.9%) | Active: 630 | Queues: 538 | Completed: 403 (304.6 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 1000/1408 (71.0%) | Active: 715 | Queues: 665 | Completed: 251 (191.0 PCU) | Saved Clear: 1.0s
+      [baseline_fixed_time] Step 1025/1408 (72.8%) | Active: 663 | Queues: 568 | Completed: 326 (255.2 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 1175/1408 (83.5%) | Active: 614 | Queues: 483 | Completed: 447 (339.6 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 1150/1408 (81.7%) | Active: 633 | Queues: 484 | Completed: 408 (309.0 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 1025/1408 (72.8%) | Active: 725 | Queues: 651 | Completed: 251 (191.0 PCU) | Saved Clear: 1.0s
+      [baseline_fixed_time] Step 1050/1408 (74.6%) | Active: 662 | Queues: 575 | Completed: 340 (265.6 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 1200/1408 (85.2%) | Active: 624 | Queues: 465 | Completed: 454 (343.6 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 1175/1408 (83.5%) | Active: 640 | Queues: 482 | Completed: 424 (320.2 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 1225/1408 (87.0%) | Active: 639 | Queues: 479 | Completed: 465 (349.2 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 1050/1408 (74.6%) | Active: 735 | Queues: 645 | Completed: 258 (195.0 PCU) | Saved Clear: 1.0s
+      [baseline_fixed_time] Step 1075/1408 (76.3%) | Active: 666 | Queues: 537 | Completed: 342 (266.4 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 1200/1408 (85.2%) | Active: 646 | Queues: 507 | Completed: 437 (329.6 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 1250/1408 (88.8%) | Active: 646 | Queues: 511 | Completed: 480 (357.6 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 1075/1408 (76.3%) | Active: 742 | Queues: 634 | Completed: 274 (202.6 PCU) | Saved Clear: 1.0s
+      [baseline_fixed_time] Step 1100/1408 (78.1%) | Active: 667 | Queues: 519 | Completed: 361 (277.0 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 1225/1408 (87.0%) | Active: 655 | Queues: 574 | Completed: 453 (338.4 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 1275/1408 (90.6%) | Active: 657 | Queues: 524 | Completed: 492 (364.8 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 1250/1408 (88.8%) | Active: 659 | Queues: 564 | Completed: 462 (343.8 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 1125/1408 (79.9%) | Active: 672 | Queues: 515 | Completed: 372 (285.0 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 1100/1408 (78.1%) | Active: 744 | Queues: 645 | Completed: 288 (215.4 PCU) | Saved Clear: 1.0s
+      [baseline_max_pressure] Step 1300/1408 (92.3%) | Active: 663 | Queues: 527 | Completed: 503 (371.6 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 1275/1408 (90.6%) | Active: 669 | Queues: 556 | Completed: 470 (348.8 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 1125/1408 (79.9%) | Active: 750 | Queues: 664 | Completed: 296 (220.4 PCU) | Saved Clear: 1.0s
+      [model1_h_qc_mpc] Step 1300/1408 (92.3%) | Active: 680 | Queues: 578 | Completed: 484 (359.8 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 1150/1408 (81.7%) | Active: 667 | Queues: 560 | Completed: 393 (297.6 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 1325/1408 (94.1%) | Active: 683 | Queues: 517 | Completed: 515 (379.4 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 1150/1408 (81.7%) | Active: 747 | Queues: 655 | Completed: 302 (227.0 PCU) | Saved Clear: 1.0s
+      [model1_h_qc_mpc] Step 1325/1408 (94.1%) | Active: 692 | Queues: 622 | Completed: 489 (364.2 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 1175/1408 (83.5%) | Active: 754 | Queues: 672 | Completed: 308 (230.6 PCU) | Saved Clear: 1.0s
+      [baseline_fixed_time] Step 1175/1408 (83.5%) | Active: 666 | Queues: 582 | Completed: 408 (309.0 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 1350/1408 (95.9%) | Active: 705 | Queues: 627 | Completed: 499 (371.8 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 1350/1408 (95.9%) | Active: 692 | Queues: 561 | Completed: 525 (385.8 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 1200/1408 (85.2%) | Active: 763 | Queues: 685 | Completed: 315 (238.8 PCU) | Saved Clear: 1.0s
+      [baseline_fixed_time] Step 1200/1408 (85.2%) | Active: 671 | Queues: 583 | Completed: 419 (317.6 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 1375/1408 (97.7%) | Active: 695 | Queues: 575 | Completed: 536 (393.2 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 1375/1408 (97.7%) | Active: 718 | Queues: 598 | Completed: 506 (378.2 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 1225/1408 (87.0%) | Active: 679 | Queues: 575 | Completed: 426 (324.0 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 1225/1408 (87.0%) | Active: 773 | Queues: 698 | Completed: 323 (243.2 PCU) | Saved Clear: 1.0s
+      [baseline_max_pressure] Step 1400/1408 (99.4%) | Active: 692 | Queues: 556 | Completed: 545 (400.4 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 1400/1408 (99.4%) | Active: 719 | Queues: 602 | Completed: 512 (382.4 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 1408/1408 (100.0%) | Active: 693 | Queues: 549 | Completed: 550 (404.8 PCU) | Saved Clear: 0.0s
+  [1/16] flight_dji003_21_8   baseline_max_pressure            2588s | 550 done (real 796)
+      [model1_h_qc_mpc] Step 1408/1408 (100.0%) | Active: 720 | Queues: 600 | Completed: 515 (384.2 PCU) | Saved Clear: 0.0s
+  [2/16] flight_dji003_21_8   model1_h_qc_mpc                  2596s | 515 done (real 796)
+      [baseline_fixed_time] Step  25/580 ( 4.3%) | Active: 207 | Queues: 158 | Completed:  0 (0.0 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step  50/580 ( 8.6%) | Active: 232 | Queues: 196 | Completed:  7 (4.6 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step  25/580 ( 4.3%) | Active: 207 | Queues: 158 | Completed:  0 (0.0 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step  50/580 ( 8.6%) | Active: 232 | Queues: 196 | Completed:  7 (4.6 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step  75/580 (12.9%) | Active: 249 | Queues: 211 | Completed: 14 (9.2 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 1250/1408 (88.8%) | Active: 679 | Queues: 611 | Completed: 435 (328.8 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step  75/580 (12.9%) | Active: 249 | Queues: 211 | Completed: 14 (9.2 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 100/580 (17.2%) | Active: 261 | Queues: 217 | Completed: 23 (15.2 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 1250/1408 (88.8%) | Active: 784 | Queues: 691 | Completed: 324 (243.6 PCU) | Saved Clear: 1.0s
+      [baseline_max_pressure] Step 100/580 (17.2%) | Active: 261 | Queues: 217 | Completed: 23 (15.2 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 125/580 (21.6%) | Active: 273 | Queues: 209 | Completed: 27 (18.0 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 125/580 (21.6%) | Active: 273 | Queues: 196 | Completed: 27 (18.0 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 150/580 (25.9%) | Active: 284 | Queues: 205 | Completed: 33 (21.6 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 150/580 (25.9%) | Active: 284 | Queues: 192 | Completed: 34 (22.6 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 175/580 (30.2%) | Active: 306 | Queues: 220 | Completed: 46 (31.6 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 175/580 (30.2%) | Active: 305 | Queues: 209 | Completed: 45 (32.4 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 1275/1408 (90.6%) | Active: 695 | Queues: 601 | Completed: 442 (332.2 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 200/580 (34.5%) | Active: 315 | Queues: 258 | Completed: 57 (43.2 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 200/580 (34.5%) | Active: 311 | Queues: 216 | Completed: 56 (38.6 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 1275/1408 (90.6%) | Active: 799 | Queues: 686 | Completed: 334 (249.4 PCU) | Saved Clear: 1.0s
+      [baseline_fixed_time] Step 225/580 (38.8%) | Active: 320 | Queues: 245 | Completed: 68 (57.2 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 225/580 (38.8%) | Active: 319 | Queues: 249 | Completed: 64 (49.0 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 250/580 (43.1%) | Active: 328 | Queues: 247 | Completed: 72 (59.4 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 250/580 (43.1%) | Active: 326 | Queues: 244 | Completed: 76 (54.4 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 275/580 (47.4%) | Active: 335 | Queues: 262 | Completed: 80 (66.8 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 275/580 (47.4%) | Active: 339 | Queues: 263 | Completed: 86 (63.2 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 1300/1408 (92.3%) | Active: 711 | Queues: 603 | Completed: 447 (337.2 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 300/580 (51.7%) | Active: 343 | Queues: 266 | Completed: 99 (73.2 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 300/580 (51.7%) | Active: 346 | Queues: 269 | Completed: 89 (77.0 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 1300/1408 (92.3%) | Active: 817 | Queues: 690 | Completed: 347 (258.8 PCU) | Saved Clear: 1.0s
+      [baseline_max_pressure] Step 325/580 (56.0%) | Active: 352 | Queues: 276 | Completed: 112 (89.2 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 325/580 (56.0%) | Active: 356 | Queues: 300 | Completed: 97 (81.4 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 350/580 (60.3%) | Active: 368 | Queues: 243 | Completed: 121 (97.0 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 350/580 (60.3%) | Active: 374 | Queues: 314 | Completed: 100 (83.2 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 1325/1408 (94.1%) | Active: 731 | Queues: 622 | Completed: 451 (340.0 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 375/580 (64.7%) | Active: 371 | Queues: 237 | Completed: 131 (107.6 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 375/580 (64.7%) | Active: 388 | Queues: 322 | Completed: 114 (95.4 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 1325/1408 (94.1%) | Active: 832 | Queues: 714 | Completed: 363 (267.0 PCU) | Saved Clear: 1.0s
+      [baseline_max_pressure] Step 400/580 (69.0%) | Active: 376 | Queues: 272 | Completed: 144 (115.8 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 400/580 (69.0%) | Active: 396 | Queues: 325 | Completed: 128 (102.2 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 425/580 (73.3%) | Active: 387 | Queues: 311 | Completed: 154 (124.0 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 425/580 (73.3%) | Active: 403 | Queues: 356 | Completed: 140 (110.0 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 450/580 (77.6%) | Active: 394 | Queues: 312 | Completed: 161 (129.2 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 1350/1408 (95.9%) | Active: 750 | Queues: 633 | Completed: 457 (344.2 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 450/580 (77.6%) | Active: 412 | Queues: 347 | Completed: 144 (112.8 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 475/580 (81.9%) | Active: 402 | Queues: 308 | Completed: 171 (136.8 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 1350/1408 (95.9%) | Active: 845 | Queues: 740 | Completed: 369 (270.0 PCU) | Saved Clear: 1.0s
+      [baseline_max_pressure] Step 500/580 (86.2%) | Active: 403 | Queues: 316 | Completed: 185 (148.4 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 475/580 (81.9%) | Active: 415 | Queues: 337 | Completed: 156 (119.4 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 525/580 (90.5%) | Active: 413 | Queues: 324 | Completed: 196 (162.4 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 500/580 (86.2%) | Active: 416 | Queues: 363 | Completed: 164 (128.0 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 1375/1408 (97.7%) | Active: 760 | Queues: 655 | Completed: 464 (348.8 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 550/580 (94.8%) | Active: 416 | Queues: 301 | Completed: 203 (165.8 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 525/580 (90.5%) | Active: 430 | Queues: 368 | Completed: 167 (130.4 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 1375/1408 (97.7%) | Active: 854 | Queues: 756 | Completed: 378 (276.0 PCU) | Saved Clear: 1.0s
+      [baseline_max_pressure] Step 575/580 (99.1%) | Active: 422 | Queues: 306 | Completed: 206 (168.8 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 580/580 (100.0%) | Active: 422 | Queues: 325 | Completed: 206 (168.8 PCU) | Saved Clear: 0.0s
+  [3/16] flight_dji0003_13_5  baseline_max_pressure             588s | 206 done (real 269)
+      [baseline_fixed_time] Step 550/580 (94.8%) | Active: 439 | Queues: 347 | Completed: 171 (134.4 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step  25/580 ( 4.3%) | Active: 207 | Queues: 158 | Completed:  0 (0.0 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step  50/580 ( 8.6%) | Active: 232 | Queues: 196 | Completed:  7 (4.6 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 1400/1408 (99.4%) | Active: 765 | Queues: 637 | Completed: 473 (355.4 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step  75/580 (12.9%) | Active: 249 | Queues: 214 | Completed: 14 (9.2 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 575/580 (99.1%) | Active: 454 | Queues: 376 | Completed: 176 (139.4 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 100/580 (17.2%) | Active: 261 | Queues: 201 | Completed: 21 (14.4 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 580/580 (100.0%) | Active: 455 | Queues: 381 | Completed: 180 (142.8 PCU) | Saved Clear: 0.0s
+  [4/16] flight_dji0003_13_5  baseline_fixed_time               675s | 180 done (real 269)
+      [baseline_fixed_time] Step 1408/1408 (100.0%) | Active: 767 | Queues: 658 | Completed: 478 (359.8 PCU) | Saved Clear: 0.0s
+  [5/16] flight_dji003_21_8   baseline_fixed_time              3271s | 478 done (real 796)
+      [model1_h_qc_mpc] Step 125/580 (21.6%) | Active: 273 | Queues: 186 | Completed: 27 (18.6 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step  25/500 ( 5.0%) | Active: 102 | Queues: 31 | Completed:  0 (0.0 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 1400/1408 (99.4%) | Active: 853 | Queues: 769 | Completed: 388 (282.4 PCU) | Saved Clear: 1.0s
+      [model2_vehicle_online_learner] Step  25/580 ( 4.3%) | Active: 207 | Queues: 170 | Completed:  0 (0.0 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step  50/500 (10.0%) | Active: 142 | Queues: 63 | Completed:  4 (3.4 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step  75/500 (15.0%) | Active: 194 | Queues: 95 | Completed: 10 (8.8 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 150/580 (25.9%) | Active: 286 | Queues: 163 | Completed: 37 (27.4 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step  50/580 ( 8.6%) | Active: 232 | Queues: 200 | Completed:  7 (4.6 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 100/500 (20.0%) | Active: 216 | Queues: 128 | Completed: 20 (18.2 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 125/500 (25.0%) | Active: 224 | Queues: 137 | Completed: 31 (24.4 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step  75/580 (12.9%) | Active: 249 | Queues: 204 | Completed: 14 (9.2 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 175/580 (30.2%) | Active: 301 | Queues: 196 | Completed: 51 (36.6 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 1408/1408 (100.0%) | Active: 852 | Queues: 774 | Completed: 390 (283.8 PCU) | Saved Clear: 1.0s
+  [6/16] flight_dji003_21_8   model2_vehicle_online_learner    3321s | 390 done (real 796)
+      [baseline_fixed_time] Step 150/500 (30.0%) | Active: 249 | Queues: 151 | Completed: 37 (28.0 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step  25/500 ( 5.0%) | Active: 102 | Queues: 30 | Completed:  0 (0.0 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step  50/500 (10.0%) | Active: 142 | Queues: 62 | Completed:  3 (3.0 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 100/580 (17.2%) | Active: 260 | Queues: 214 | Completed: 22 (14.8 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step  75/500 (15.0%) | Active: 194 | Queues: 105 | Completed:  8 (6.8 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 175/500 (35.0%) | Active: 259 | Queues: 162 | Completed: 43 (32.2 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 200/580 (34.5%) | Active: 306 | Queues: 241 | Completed: 62 (45.8 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 100/500 (20.0%) | Active: 217 | Queues: 131 | Completed: 23 (20.0 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 200/500 (40.0%) | Active: 262 | Queues: 181 | Completed: 54 (40.8 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 125/580 (21.6%) | Active: 278 | Queues: 226 | Completed: 25 (16.6 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 225/500 (45.0%) | Active: 279 | Queues: 186 | Completed: 60 (46.2 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 125/500 (25.0%) | Active: 224 | Queues: 159 | Completed: 37 (29.8 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 225/580 (38.8%) | Active: 316 | Queues: 242 | Completed: 74 (53.6 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 250/500 (50.0%) | Active: 300 | Queues: 214 | Completed: 68 (53.0 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 150/500 (30.0%) | Active: 246 | Queues: 185 | Completed: 41 (32.6 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 150/580 (25.9%) | Active: 288 | Queues: 234 | Completed: 26 (17.0 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 275/500 (55.0%) | Active: 310 | Queues: 207 | Completed: 76 (59.2 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 175/500 (35.0%) | Active: 252 | Queues: 191 | Completed: 44 (34.4 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 300/500 (60.0%) | Active: 326 | Queues: 227 | Completed: 81 (65.4 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 250/580 (43.1%) | Active: 326 | Queues: 235 | Completed: 83 (62.6 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 175/580 (30.2%) | Active: 312 | Queues: 247 | Completed: 35 (23.6 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 325/500 (65.0%) | Active: 343 | Queues: 241 | Completed: 84 (71.4 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 200/500 (40.0%) | Active: 266 | Queues: 181 | Completed: 56 (39.8 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 350/500 (70.0%) | Active: 359 | Queues: 242 | Completed: 91 (74.8 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 275/580 (47.4%) | Active: 333 | Queues: 251 | Completed: 90 (67.2 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 225/500 (45.0%) | Active: 283 | Queues: 205 | Completed: 60 (42.6 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 200/580 (34.5%) | Active: 322 | Queues: 267 | Completed: 48 (37.2 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 375/500 (75.0%) | Active: 374 | Queues: 250 | Completed: 104 (84.2 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 250/500 (50.0%) | Active: 296 | Queues: 222 | Completed: 69 (49.8 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 400/500 (80.0%) | Active: 375 | Queues: 269 | Completed: 121 (96.4 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 300/580 (51.7%) | Active: 340 | Queues: 267 | Completed: 103 (80.2 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 225/580 (38.8%) | Active: 333 | Queues: 280 | Completed: 54 (43.2 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 275/500 (55.0%) | Active: 313 | Queues: 203 | Completed: 73 (53.8 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 425/500 (85.0%) | Active: 373 | Queues: 289 | Completed: 132 (106.2 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 300/500 (60.0%) | Active: 331 | Queues: 226 | Completed: 80 (58.4 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 450/500 (90.0%) | Active: 381 | Queues: 295 | Completed: 144 (114.6 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 325/580 (56.0%) | Active: 347 | Queues: 280 | Completed: 113 (91.4 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 250/580 (43.1%) | Active: 343 | Queues: 289 | Completed: 62 (48.8 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 325/500 (65.0%) | Active: 349 | Queues: 234 | Completed: 89 (68.0 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 475/500 (95.0%) | Active: 392 | Queues: 316 | Completed: 153 (123.6 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 350/500 (70.0%) | Active: 361 | Queues: 260 | Completed: 96 (78.6 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 275/580 (47.4%) | Active: 355 | Queues: 298 | Completed: 69 (52.2 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 350/580 (60.3%) | Active: 360 | Queues: 242 | Completed: 120 (97.8 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 375/500 (75.0%) | Active: 368 | Queues: 256 | Completed: 103 (87.4 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 400/500 (80.0%) | Active: 377 | Queues: 260 | Completed: 112 (96.4 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 500/500 (100.0%) | Active: 407 | Queues: 329 | Completed: 157 (125.8 PCU) | Saved Clear: 0.0s
+  [7/16] flight_dji0007       baseline_fixed_time               255s | 157 done (real 258)
+      [model1_h_qc_mpc] Step  25/500 ( 5.0%) | Active: 102 | Queues: 23 | Completed:  0 (0.0 PCU) | Saved Clear: 5.5s
+      [model1_h_qc_mpc] Step  50/500 (10.0%) | Active: 142 | Queues: 72 | Completed:  4 (3.4 PCU) | Saved Clear: 5.5s
+      [baseline_max_pressure] Step 425/500 (85.0%) | Active: 380 | Queues: 262 | Completed: 125 (108.8 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 300/580 (51.7%) | Active: 364 | Queues: 305 | Completed: 82 (58.6 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 375/580 (64.7%) | Active: 371 | Queues: 236 | Completed: 129 (106.2 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step  75/500 (15.0%) | Active: 194 | Queues: 115 | Completed: 14 (9.8 PCU) | Saved Clear: 5.5s
+      [model1_h_qc_mpc] Step 100/500 (20.0%) | Active: 216 | Queues: 147 | Completed: 19 (14.2 PCU) | Saved Clear: 5.5s
+      [baseline_max_pressure] Step 450/500 (90.0%) | Active: 385 | Queues: 290 | Completed: 130 (111.4 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 125/500 (25.0%) | Active: 227 | Queues: 158 | Completed: 26 (18.8 PCU) | Saved Clear: 5.5s
+      [baseline_max_pressure] Step 475/500 (95.0%) | Active: 397 | Queues: 316 | Completed: 135 (114.6 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 325/580 (56.0%) | Active: 375 | Queues: 328 | Completed: 88 (67.0 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 400/580 (69.0%) | Active: 375 | Queues: 248 | Completed: 141 (114.6 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 150/500 (30.0%) | Active: 252 | Queues: 171 | Completed: 31 (21.4 PCU) | Saved Clear: 5.5s
+      [baseline_max_pressure] Step 500/500 (100.0%) | Active: 416 | Queues: 338 | Completed: 140 (118.4 PCU) | Saved Clear: 0.0s
+  [8/16] flight_dji0007       baseline_max_pressure             269s | 140 done (real 258)
+      [model1_h_qc_mpc] Step 175/500 (35.0%) | Active: 265 | Queues: 161 | Completed: 35 (23.6 PCU) | Saved Clear: 5.5s
+      [model2_vehicle_online_learner] Step  25/500 ( 5.0%) | Active: 102 | Queues: 37 | Completed:  0 (0.0 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step  50/500 (10.0%) | Active: 142 | Queues: 85 | Completed:  6 (5.4 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step  75/500 (15.0%) | Active: 192 | Queues: 133 | Completed: 12 (9.6 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 100/500 (20.0%) | Active: 214 | Queues: 148 | Completed: 19 (17.2 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 200/500 (40.0%) | Active: 276 | Queues: 160 | Completed: 51 (35.4 PCU) | Saved Clear: 5.5s
+      [model1_h_qc_mpc] Step 425/580 (73.3%) | Active: 386 | Queues: 312 | Completed: 151 (122.2 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 125/500 (25.0%) | Active: 227 | Queues: 164 | Completed: 28 (22.6 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 350/580 (60.3%) | Active: 393 | Queues: 349 | Completed: 92 (72.2 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 150/500 (30.0%) | Active: 255 | Queues: 195 | Completed: 31 (25.0 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 175/500 (35.0%) | Active: 268 | Queues: 206 | Completed: 41 (29.0 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 225/500 (45.0%) | Active: 288 | Queues: 185 | Completed: 61 (44.2 PCU) | Saved Clear: 5.5s
+      [model2_vehicle_online_learner] Step 200/500 (40.0%) | Active: 280 | Queues: 207 | Completed: 50 (34.4 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 225/500 (45.0%) | Active: 291 | Queues: 231 | Completed: 55 (38.2 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 250/500 (50.0%) | Active: 298 | Queues: 184 | Completed: 72 (51.0 PCU) | Saved Clear: 5.5s
+      [model1_h_qc_mpc] Step 450/580 (77.6%) | Active: 394 | Queues: 317 | Completed: 156 (126.0 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 250/500 (50.0%) | Active: 309 | Queues: 258 | Completed: 59 (41.6 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 375/580 (64.7%) | Active: 403 | Queues: 357 | Completed: 92 (72.2 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 275/500 (55.0%) | Active: 321 | Queues: 278 | Completed: 61 (45.4 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 275/500 (55.0%) | Active: 305 | Queues: 210 | Completed: 76 (53.8 PCU) | Saved Clear: 5.5s
+      [model2_vehicle_online_learner] Step 300/500 (60.0%) | Active: 337 | Queues: 295 | Completed: 64 (48.4 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 325/500 (65.0%) | Active: 359 | Queues: 309 | Completed: 64 (48.4 PCU) | Saved Clear: 5.5s
+      [model1_h_qc_mpc] Step 475/580 (81.9%) | Active: 403 | Queues: 314 | Completed: 161 (131.6 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 300/500 (60.0%) | Active: 323 | Queues: 222 | Completed: 88 (62.8 PCU) | Saved Clear: 5.5s
+      [model2_vehicle_online_learner] Step 400/580 (69.0%) | Active: 411 | Queues: 358 | Completed: 100 (79.0 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 350/500 (70.0%) | Active: 375 | Queues: 322 | Completed: 67 (50.8 PCU) | Saved Clear: 5.5s
+      [model2_vehicle_online_learner] Step 375/500 (75.0%) | Active: 393 | Queues: 339 | Completed: 72 (52.8 PCU) | Saved Clear: 5.5s
+      [model1_h_qc_mpc] Step 325/500 (65.0%) | Active: 340 | Queues: 244 | Completed: 98 (70.4 PCU) | Saved Clear: 5.5s
+      [model1_h_qc_mpc] Step 500/580 (86.2%) | Active: 410 | Queues: 307 | Completed: 169 (139.0 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 400/500 (80.0%) | Active: 404 | Queues: 348 | Completed: 78 (55.2 PCU) | Saved Clear: 5.5s
+      [model2_vehicle_online_learner] Step 425/580 (73.3%) | Active: 429 | Queues: 377 | Completed: 106 (84.4 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 350/500 (70.0%) | Active: 351 | Queues: 251 | Completed: 105 (78.6 PCU) | Saved Clear: 5.5s
+      [model2_vehicle_online_learner] Step 425/500 (85.0%) | Active: 411 | Queues: 363 | Completed: 84 (57.6 PCU) | Saved Clear: 5.5s
+      [model2_vehicle_online_learner] Step 450/500 (90.0%) | Active: 427 | Queues: 372 | Completed: 85 (58.0 PCU) | Saved Clear: 5.5s
+      [model1_h_qc_mpc] Step 525/580 (90.5%) | Active: 417 | Queues: 340 | Completed: 176 (144.2 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 375/500 (75.0%) | Active: 361 | Queues: 267 | Completed: 119 (87.8 PCU) | Saved Clear: 5.5s
+      [model2_vehicle_online_learner] Step 450/580 (77.6%) | Active: 446 | Queues: 398 | Completed: 110 (86.6 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 475/500 (95.0%) | Active: 443 | Queues: 385 | Completed: 86 (59.0 PCU) | Saved Clear: 5.5s
+      [model1_h_qc_mpc] Step 400/500 (80.0%) | Active: 365 | Queues: 270 | Completed: 128 (98.6 PCU) | Saved Clear: 5.5s
+      [model2_vehicle_online_learner] Step 500/500 (100.0%) | Active: 464 | Queues: 407 | Completed: 86 (59.0 PCU) | Saved Clear: 5.5s
+  [9/16] flight_dji0007       model2_vehicle_online_learner     204s | 86 done (real 258)
+      [baseline_fixed_time] Step  25/321 ( 7.8%) | Active: 140 | Queues: 75 | Completed:  0 (0.0 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 550/580 (94.8%) | Active: 428 | Queues: 341 | Completed: 188 (152.6 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step  50/321 (15.6%) | Active: 168 | Queues: 104 | Completed:  6 (6.0 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step  75/321 (23.4%) | Active: 187 | Queues: 121 | Completed: 20 (15.8 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 100/321 (31.2%) | Active: 190 | Queues: 138 | Completed: 31 (27.4 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 125/321 (38.9%) | Active: 202 | Queues: 140 | Completed: 40 (32.8 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 425/500 (85.0%) | Active: 367 | Queues: 276 | Completed: 133 (101.8 PCU) | Saved Clear: 5.5s
+      [model2_vehicle_online_learner] Step 475/580 (81.9%) | Active: 453 | Queues: 399 | Completed: 115 (90.4 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 150/321 (46.7%) | Active: 215 | Queues: 140 | Completed: 46 (40.0 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 175/321 (54.5%) | Active: 241 | Queues: 175 | Completed: 50 (45.8 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 200/321 (62.3%) | Active: 252 | Queues: 194 | Completed: 58 (50.8 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 225/321 (70.1%) | Active: 270 | Queues: 188 | Completed: 66 (55.8 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 575/580 (99.1%) | Active: 443 | Queues: 319 | Completed: 198 (162.6 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 450/500 (90.0%) | Active: 377 | Queues: 281 | Completed: 137 (106.4 PCU) | Saved Clear: 5.5s
+      [model1_h_qc_mpc] Step 580/580 (100.0%) | Active: 443 | Queues: 305 | Completed: 199 (163.6 PCU) | Saved Clear: 0.0s
+  [10/16] flight_dji0003_13_5  model1_h_qc_mpc                   667s | 199 done (real 269)
+      [baseline_fixed_time] Step 250/321 (77.9%) | Active: 297 | Queues: 204 | Completed: 68 (56.6 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step  25/321 ( 7.8%) | Active: 140 | Queues: 75 | Completed:  0 (0.0 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 275/321 (85.7%) | Active: 315 | Queues: 237 | Completed: 70 (58.0 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step  50/321 (15.6%) | Active: 168 | Queues: 104 | Completed:  6 (6.0 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 500/580 (86.2%) | Active: 459 | Queues: 410 | Completed: 119 (95.0 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step  75/321 (23.4%) | Active: 187 | Queues: 121 | Completed: 20 (15.8 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 300/321 (93.5%) | Active: 329 | Queues: 263 | Completed: 76 (61.6 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 475/500 (95.0%) | Active: 392 | Queues: 305 | Completed: 143 (113.6 PCU) | Saved Clear: 5.5s
+      [baseline_max_pressure] Step 100/321 (31.2%) | Active: 190 | Queues: 138 | Completed: 31 (27.4 PCU) | Saved Clear: 0.0s
+      [baseline_fixed_time] Step 321/321 (100.0%) | Active: 333 | Queues: 264 | Completed: 81 (65.4 PCU) | Saved Clear: 0.0s
+  [11/16] flight_dji0005_21_8  baseline_fixed_time                95s | 81 done (real 137)
+      [baseline_max_pressure] Step 125/321 (38.9%) | Active: 202 | Queues: 121 | Completed: 40 (32.8 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step  25/321 ( 7.8%) | Active: 140 | Queues: 75 | Completed:  0 (0.0 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step  50/321 (15.6%) | Active: 168 | Queues: 104 | Completed:  6 (6.0 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 150/321 (46.7%) | Active: 215 | Queues: 111 | Completed: 50 (44.6 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step  75/321 (23.4%) | Active: 187 | Queues: 125 | Completed: 20 (15.8 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 100/321 (31.2%) | Active: 190 | Queues: 115 | Completed: 32 (28.4 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 125/321 (38.9%) | Active: 202 | Queues: 108 | Completed: 42 (34.8 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 175/321 (54.5%) | Active: 241 | Queues: 130 | Completed: 65 (57.2 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 150/321 (46.7%) | Active: 215 | Queues: 114 | Completed: 53 (46.4 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 525/580 (90.5%) | Active: 473 | Queues: 416 | Completed: 127 (102.4 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 500/500 (100.0%) | Active: 407 | Queues: 324 | Completed: 147 (119.4 PCU) | Saved Clear: 5.5s
+  [12/16] flight_dji0007       model1_h_qc_mpc                   390s | 147 done (real 258)
+      [model1_h_qc_mpc] Step 175/321 (54.5%) | Active: 233 | Queues: 138 | Completed: 67 (59.8 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step  25/321 ( 7.8%) | Active: 140 | Queues: 81 | Completed:  0 (0.0 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 200/321 (62.3%) | Active: 249 | Queues: 145 | Completed: 78 (66.0 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 200/321 (62.3%) | Active: 244 | Queues: 176 | Completed: 77 (66.2 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step  50/321 (15.6%) | Active: 168 | Queues: 114 | Completed:  8 (4.4 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 225/321 (70.1%) | Active: 259 | Queues: 185 | Completed: 78 (67.2 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step  75/321 (23.4%) | Active: 190 | Queues: 125 | Completed: 16 (12.4 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 225/321 (70.1%) | Active: 261 | Queues: 176 | Completed: 85 (70.0 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 250/321 (77.9%) | Active: 285 | Queues: 212 | Completed: 88 (74.8 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 100/321 (31.2%) | Active: 193 | Queues: 148 | Completed: 27 (23.4 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 275/321 (85.7%) | Active: 304 | Queues: 212 | Completed: 101 (88.4 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 125/321 (38.9%) | Active: 209 | Queues: 157 | Completed: 33 (27.6 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 250/321 (77.9%) | Active: 282 | Queues: 200 | Completed: 89 (72.2 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 300/321 (93.5%) | Active: 312 | Queues: 248 | Completed: 111 (96.0 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 150/321 (46.7%) | Active: 221 | Queues: 159 | Completed: 40 (37.0 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 550/580 (94.8%) | Active: 485 | Queues: 423 | Completed: 128 (103.4 PCU) | Saved Clear: 0.0s
+      [model1_h_qc_mpc] Step 321/321 (100.0%) | Active: 303 | Queues: 233 | Completed: 117 (100.2 PCU) | Saved Clear: 0.0s
+  [13/16] flight_dji0005_21_8  model1_h_qc_mpc                    79s | 117 done (real 137)
+      [baseline_max_pressure] Step 275/321 (85.7%) | Active: 299 | Queues: 201 | Completed: 101 (83.6 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 175/321 (54.5%) | Active: 252 | Queues: 174 | Completed: 53 (47.6 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 300/321 (93.5%) | Active: 309 | Queues: 219 | Completed: 112 (94.0 PCU) | Saved Clear: 0.0s
+      [baseline_max_pressure] Step 321/321 (100.0%) | Active: 306 | Queues: 230 | Completed: 126 (106.8 PCU) | Saved Clear: 0.0s
+  [14/16] flight_dji0005_21_8  baseline_max_pressure             139s | 126 done (real 137)
+      [model2_vehicle_online_learner] Step 200/321 (62.3%) | Active: 260 | Queues: 184 | Completed: 61 (53.2 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 225/321 (70.1%) | Active: 275 | Queues: 223 | Completed: 68 (57.8 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 575/580 (99.1%) | Active: 497 | Queues: 423 | Completed: 131 (108.2 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 250/321 (77.9%) | Active: 301 | Queues: 235 | Completed: 71 (62.6 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 580/580 (100.0%) | Active: 498 | Queues: 432 | Completed: 132 (108.6 PCU) | Saved Clear: 0.0s
+  [15/16] flight_dji0003_13_5  model2_vehicle_online_learner     767s | 132 done (real 269)
+      [model2_vehicle_online_learner] Step 275/321 (85.7%) | Active: 315 | Queues: 234 | Completed: 79 (70.0 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 300/321 (93.5%) | Active: 323 | Queues: 259 | Completed: 91 (79.0 PCU) | Saved Clear: 0.0s
+      [model2_vehicle_online_learner] Step 321/321 (100.0%) | Active: 323 | Queues: 275 | Completed: 103 (88.6 PCU) | Saved Clear: 0.0s
+  [16/16] flight_dji0005_21_8  model2_vehicle_online_learner     173s | 103 done (real 137)
+
+flight_dji0003_13_5  (145 s)
+                                    FixedTime     MaxPress      HQC(M1)  HQC+EKF(M2)      REAL
+  completed vehicles                    180.0        206.0        199.0        132.0     269.0
+  completed PCU                         142.8        168.8        163.6        108.6     207.8
+  mean time in system (s)                76.3         74.0         74.4         80.4      70.9
+  mean queue (veh)                       68.6         62.2         62.5         76.6
+  clearance saved vs 6 s (s)              0.0          0.0          0.0          0.0
+
+flight_dji0005_21_8  (80 s)
+                                    FixedTime     MaxPress      HQC(M1)  HQC+EKF(M2)      REAL
+  completed vehicles                     81.0        126.0        117.0        103.0     137.0
+  completed PCU                          65.4        106.8        100.2         88.6     101.0
+  mean time in system (s)                44.7         42.2         42.3         44.3      41.8
+  mean queue (veh)                       40.7         36.0         37.4         43.3
+  clearance saved vs 6 s (s)              0.0          0.0          0.0          0.0
+
+flight_dji0007  (125 s)
+                                    FixedTime     MaxPress      HQC(M1)  HQC+EKF(M2)      REAL
+  completed vehicles                    157.0        140.0        147.0         86.0     258.0
+  completed PCU                         125.8        118.4        119.4         59.0     182.4
+  mean time in system (s)                62.4         62.8         62.1         66.8      51.3
+  mean queue (veh)                       48.9         49.6         48.4         61.3
+  clearance saved vs 6 s (s)              0.0          0.0          5.5          5.5
+
+flight_dji003_21_8  (352 s)
+                                    FixedTime     MaxPress      HQC(M1)  HQC+EKF(M2)      REAL
+  completed vehicles                    478.0        550.0        515.0        390.0     796.0
+  completed PCU                         359.8        404.8        384.2        283.8     560.8
+  mean time in system (s)               139.5        129.1        131.6        154.8     104.2
+  mean queue (veh)                      103.5         90.8         95.3        121.0
+  clearance saved vs 6 s (s)              0.0          0.0          0.0          1.0
+
+Controller comparison (paired per flight):
+  model1_h_qc_mpc_vs_baseline_fixed_time
+    completed_pcu            mean diff   +18.40   H-QC-MPC better in 3/4   (p=0.127)
+    completed_vehicles       mean diff   +20.50   H-QC-MPC better in 3/4   (p=0.159)
+    mean_time_in_system_s    mean diff    -3.13   H-QC-MPC better in 4/4   (p=0.159)
+    overall_mean_queue       mean diff    -4.50   H-QC-MPC better in 4/4   (p=0.076)
+  model1_h_qc_mpc_vs_baseline_max_pressure
+    completed_pcu            mean diff    -7.85   H-QC-MPC better in 1/4   (p=0.184)
+    completed_vehicles       mean diff   -11.00   H-QC-MPC better in 1/4   (p=0.298)
+    mean_time_in_system_s    mean diff    +0.57   H-QC-MPC better in 1/4   (p=0.453)
+    overall_mean_queue       mean diff    +1.23   H-QC-MPC better in 1/4   (p=0.381)
+
+Driver-model fidelity (mean |sim - real| / real, lower is better):
+  completed_vehicles       HQC(M1): 29.7%   HQC+EKF(M2): 48.4%
+  mean_time_in_system_s    HQC(M1): 13.3%   HQC+EKF(M2): 24.4%
+
+Summary written to /home/sharkyi/htc/results/gcp_run_2026-12-17/benchmark/benchmark_summary.json  (total 68.1 min)
+

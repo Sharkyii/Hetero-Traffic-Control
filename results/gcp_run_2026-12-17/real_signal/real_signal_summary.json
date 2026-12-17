@@ -1,0 +1,72 @@
+{
+ "green_by_arm": {
+  "2": {
+   "n": 3,
+   "mean_s": 37.08,
+   "min_s": 33.25,
+   "max_s": 39.0
+  },
+  "4": {
+   "n": 2,
+   "mean_s": 32.5,
+   "min_s": 31.25,
+   "max_s": 33.75
+  },
+  "6": {
+   "n": 2,
+   "mean_s": 48.5,
+   "min_s": 47.5,
+   "max_s": 49.5
+  },
+  "8": {
+   "n": 4,
+   "mean_s": 31.31,
+   "min_s": 27.25,
+   "max_s": 35.5
+  }
+ },
+ "observed_discharge_by_arm": {
+  "2": {
+   "n": 3,
+   "mean_s": 35.5,
+   "min_s": 31.75,
+   "max_s": 37.5
+  },
+  "4": {
+   "n": 2,
+   "mean_s": 31.38,
+   "min_s": 30.25,
+   "max_s": 32.5
+  },
+  "6": {
+   "n": 2,
+   "mean_s": 47.75,
+   "min_s": 47.0,
+   "max_s": 48.5
+  },
+  "8": {
+   "n": 4,
+   "mean_s": 28.94,
+   "min_s": 24.5,
+   "max_s": 32.75
+  }
+ },
+ "all_red_between_greens": {
+  "n": 14,
+  "mean_s": 0.16,
+  "min_s": 0.0,
+  "max_s": 1.75
+ },
+ "transitions": {
+  "2->8": 4,
+  "8->6": 4,
+  "4->2": 3,
+  "6->4": 3
+ },
+ "off_phase_share": 0.202,
+ "flights_pooled": [
+  "flight_dji0005_21_8",
+  "flight_dji0007",
+  "flight_dji003_21_8"
+ ]
+}

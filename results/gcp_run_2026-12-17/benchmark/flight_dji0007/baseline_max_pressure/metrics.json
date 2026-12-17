@@ -1,0 +1,83 @@
+{
+  "model_name": "baseline_max_pressure",
+  "dataset_source": "flight_dji0007",
+  "simulated_frames": 500,
+  "duration_seconds": 125.0,
+  "duration_hours": 0.034722222222222224,
+  "completed_vehicles": 140,
+  "completed_pcu": 118.40000000000005,
+  "throughput_veh_per_hour": 4032.0,
+  "throughput_pcu_per_hour": 3409.9200000000014,
+  "class_breakdown": {
+    "small": 65,
+    "medium": 56,
+    "large": 10
+  },
+  "spawned_vehicles": 549,
+  "unfinished_vehicles": 409,
+  "mean_time_in_system_s": 62.77276867030965,
+  "total_time_in_system_veh_h": 9.572847222222222,
+  "real_spawned_vehicles": 549,
+  "real_completed_vehicles": 258,
+  "real_completed_pcu": 182.4000000000007,
+  "real_mean_trip_time_s": 41.876937984496124,
+  "real_mean_time_in_system_s": 51.330145719489984,
+  "completed_vehicles_error_pct": -45.73643410852713,
+  "mean_time_in_system_error_pct": 22.292208195456027,
+  "mean_trip_time_s": 50.84464285714286,
+  "p95_trip_time_s": 109.19999999999993,
+  "max_trip_time_s": 124.0,
+  "mean_stopped_s": 23.480357142857144,
+  "percent_vehicles_stopped": 68.57142857142857,
+  "average_speed_m_s": 0.6202452149243912,
+  "mean_queue_by_arm": {
+    "2": 49.728,
+    "4": 50.46,
+    "6": 68.136,
+    "8": 30.202
+  },
+  "max_queue_by_arm": {
+    "2": 85,
+    "4": 106,
+    "6": 121,
+    "8": 70
+  },
+  "overall_mean_queue": 49.6315,
+  "overall_max_queue": 121,
+  "mean_queue": 49.6315,
+  "max_queue": 121,
+  "cycle_count": 1,
+  "phase_switches": 5,
+  "mean_green_duration_s": 16.4,
+  "early_cutoffs_count": 1,
+  "elastic_extensions_count": 39,
+  "saved_clearance_s": 0.0,
+  "adaptive_turning_ratios_R_hat": {
+    "arm_2": {
+      "exit_1": 0.1,
+      "exit_3": 0.1,
+      "exit_5": 0.7,
+      "exit_7": 0.1
+    },
+    "arm_4": {
+      "exit_1": 0.1,
+      "exit_3": 0.1,
+      "exit_5": 0.1,
+      "exit_7": 0.7
+    },
+    "arm_6": {
+      "exit_1": 0.7,
+      "exit_3": 0.1,
+      "exit_5": 0.1,
+      "exit_7": 0.1
+    },
+    "arm_8": {
+      "exit_1": 0.1,
+      "exit_3": 0.7,
+      "exit_5": 0.1,
+      "exit_7": 0.1
+    }
+  },
+  "in_junction_collisions": 9,
+  "wall_clock_s": 269.395649433136
+}

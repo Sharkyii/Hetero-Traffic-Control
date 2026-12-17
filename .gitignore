@@ -21,3 +21,6 @@ env/
 *.swp
 *.swo
 *~
+
+# Transfer archive written by scripts/gcp/fetch_and_delete.sh (duplicate of the folder)
+results/*/results_gcp.tgz

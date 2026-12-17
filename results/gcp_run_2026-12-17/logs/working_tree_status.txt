@@ -1,0 +1,27 @@
+ M controllers/baseline_max_pressure.py
+ M experiments/evaluate_flight.py
+ M models/vehicle_classifier.py
+ M requirements.txt
+ M simulation/config.py
+ M simulation/data_loader.py
+ M simulation/real_observations.py
+ M simulation/road_geometry.py
+ M tests/test_verified_fixes.py
+?? controllers/signal_replay.py
+?? data/__init__.py
+?? data/metadata/annotation_labels.json
+?? data/rebuild_trajectories.py
+?? data/trajectories_v2/
+?? experiments/calibrate_main_sim.py
+?? experiments/drift_study.py
+?? experiments/green_search.py
+?? experiments/plot_interval_drift.py
+?? experiments/real_signal_timings.py
+?? experiments/window_drift.py
+?? results/figures_2026-12-16/fig7_green_timing_sweep.png
+?? results/figures_2026-12-16/fig8_prediction_drift_1_10s.png
+?? results/signal_study_2026-12-17/
+?? scripts/
+?? simulation/compare_viewer.py
+?? simulation/real_signal.py
+?? tests/test_review_fixes.py

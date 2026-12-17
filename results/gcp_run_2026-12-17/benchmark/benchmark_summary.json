@@ -1,0 +1,610 @@
+{
+  "timestamp": "2026-12-17T12:47:27",
+  "wall_clock_s": 4088.682047843933,
+  "profile_path": "results/gcp_run_2026-12-17/calibration/calibrated_profile.json",
+  "frames": "full recording",
+  "note": "Deterministic simulator: one run per flight and model. Samples are flights; comparisons are paired per flight.",
+  "flights": {
+    "flight_dji0003_13_5": {
+      "real": {
+        "real_spawned_vehicles": 622,
+        "real_completed_vehicles": 269,
+        "real_completed_pcu": 207.80000000000086,
+        "real_mean_trip_time_s": 60.60780669144982,
+        "real_mean_time_in_system_s": 70.92081993569131
+      },
+      "baseline_fixed_time": {
+        "duration_seconds": 145.0,
+        "spawned_vehicles": 622,
+        "completed_vehicles": 180,
+        "completed_pcu": 142.80000000000027,
+        "unfinished_vehicles": 442,
+        "mean_time_in_system_s": 76.30988745980707,
+        "mean_trip_time_s": 62.583333333333336,
+        "p95_trip_time_s": 104.51249999999999,
+        "mean_stopped_s": 39.32222222222222,
+        "overall_mean_queue": 68.575,
+        "phase_switches": 5,
+        "mean_green_duration_s": 20.0,
+        "saved_clearance_s": 0.0,
+        "in_junction_collisions": 2,
+        "wall_clock_s": 675.3227214813232
+      },
+      "baseline_max_pressure": {
+        "duration_seconds": 145.0,
+        "spawned_vehicles": 622,
+        "completed_vehicles": 206,
+        "completed_pcu": 168.80000000000032,
+        "unfinished_vehicles": 416,
+        "mean_time_in_system_s": 73.96181672025723,
+        "mean_trip_time_s": 66.91019417475728,
+        "p95_trip_time_s": 118.0,
+        "mean_stopped_s": 34.508495145631066,
+        "overall_mean_queue": 62.21465517241379,
+        "phase_switches": 5,
+        "mean_green_duration_s": 20.0,
+        "saved_clearance_s": 0.0,
+        "in_junction_collisions": 2,
+        "wall_clock_s": 588.1106657981873
+      },
+      "model1_h_qc_mpc": {
+        "duration_seconds": 145.0,
+        "spawned_vehicles": 622,
+        "completed_vehicles": 199,
+        "completed_pcu": 163.6000000000003,
+        "unfinished_vehicles": 423,
+        "mean_time_in_system_s": 74.391077170418,
+        "mean_trip_time_s": 66.18844221105527,
+        "p95_trip_time_s": 128.29999999999998,
+        "mean_stopped_s": 33.550251256281406,
+        "overall_mean_queue": 62.515517241379314,
+        "phase_switches": 5,
+        "mean_green_duration_s": 18.8,
+        "saved_clearance_s": 0.0,
+        "in_junction_collisions": 4,
+        "wall_clock_s": 667.4241383075714
+      },
+      "model2_vehicle_online_learner": {
+        "duration_seconds": 145.0,
+        "spawned_vehicles": 622,
+        "completed_vehicles": 132,
+        "completed_pcu": 108.60000000000005,
+        "unfinished_vehicles": 490,
+        "mean_time_in_system_s": 80.3758038585209,
+        "mean_trip_time_s": 59.54356060606061,
+        "p95_trip_time_s": 126.87499999999997,
+        "mean_stopped_s": 39.03598484848485,
+        "overall_mean_queue": 76.59568965517241,
+        "phase_switches": 5,
+        "mean_green_duration_s": 20.0,
+        "saved_clearance_s": 0.0,
+        "in_junction_collisions": 0,
+        "wall_clock_s": 766.880156993866
+      }
+    },
+    "flight_dji0005_21_8": {
+      "real": {
+        "real_spawned_vehicles": 405,
+        "real_completed_vehicles": 137,
+        "real_completed_pcu": 101.00000000000024,
+        "real_mean_trip_time_s": 31.837591240875913,
+        "real_mean_time_in_system_s": 41.846296296296295
+      },
+      "baseline_fixed_time": {
+        "duration_seconds": 80.25,
+        "spawned_vehicles": 405,
+        "completed_vehicles": 81,
+        "completed_pcu": 65.39999999999996,
+        "unfinished_vehicles": 324,
+        "mean_time_in_system_s": 44.708641975308645,
+        "mean_trip_time_s": 29.11111111111111,
+        "p95_trip_time_s": 72.75,
+        "mean_stopped_s": 4.79320987654321,
+        "overall_mean_queue": 40.65809968847352,
+        "phase_switches": 3,
+        "mean_green_duration_s": 20.0,
+        "saved_clearance_s": 0.0,
+        "in_junction_collisions": 0,
+        "wall_clock_s": 94.9203429222107
+      },
+      "baseline_max_pressure": {
+        "duration_seconds": 80.25,
+        "spawned_vehicles": 405,
+        "completed_vehicles": 126,
+        "completed_pcu": 106.80000000000008,
+        "unfinished_vehicles": 279,
+        "mean_time_in_system_s": 42.23641975308642,
+        "mean_trip_time_s": 36.19047619047619,
+        "p95_trip_time_s": 73.4375,
+        "mean_stopped_s": 13.950396825396826,
+        "overall_mean_queue": 36.04595015576324,
+        "phase_switches": 3,
+        "mean_green_duration_s": 20.0,
+        "saved_clearance_s": 0.0,
+        "in_junction_collisions": 0,
+        "wall_clock_s": 138.91211867332458
+      },
+      "model1_h_qc_mpc": {
+        "duration_seconds": 80.25,
+        "spawned_vehicles": 405,
+        "completed_vehicles": 117,
+        "completed_pcu": 100.20000000000006,
+        "unfinished_vehicles": 288,
+        "mean_time_in_system_s": 42.27530864197531,
+        "mean_trip_time_s": 34.03846153846154,
+        "p95_trip_time_s": 67.5,
+        "mean_stopped_s": 12.13888888888889,
+        "overall_mean_queue": 37.415109034267914,
+        "phase_switches": 3,
+        "mean_green_duration_s": 17.25,
+        "saved_clearance_s": 0.0,
+        "in_junction_collisions": 0,
+        "wall_clock_s": 78.89339089393616
+      },
+      "model2_vehicle_online_learner": {
+        "duration_seconds": 80.25,
+        "spawned_vehicles": 405,
+        "completed_vehicles": 103,
+        "completed_pcu": 88.60000000000007,
+        "unfinished_vehicles": 302,
+        "mean_time_in_system_s": 44.28703703703704,
+        "mean_trip_time_s": 35.04611650485437,
+        "p95_trip_time_s": 72.425,
+        "mean_stopped_s": 16.33495145631068,
+        "overall_mean_queue": 43.25778816199377,
+        "phase_switches": 2,
+        "mean_green_duration_s": 20.0,
+        "saved_clearance_s": 0.0,
+        "in_junction_collisions": 0,
+        "wall_clock_s": 172.70228171348572
+      }
+    },
+    "flight_dji0007": {
+      "real": {
+        "real_spawned_vehicles": 549,
+        "real_completed_vehicles": 258,
+        "real_completed_pcu": 182.4000000000007,
+        "real_mean_trip_time_s": 41.876937984496124,
+        "real_mean_time_in_system_s": 51.330145719489984
+      },
+      "baseline_fixed_time": {
+        "duration_seconds": 125.0,
+        "spawned_vehicles": 549,
+        "completed_vehicles": 157,
+        "completed_pcu": 125.80000000000017,
+        "unfinished_vehicles": 392,
+        "mean_time_in_system_s": 62.35154826958106,
+        "mean_trip_time_s": 54.218152866242036,
+        "p95_trip_time_s": 103.59999999999998,
+        "mean_stopped_s": 22.65764331210191,
+        "overall_mean_queue": 48.879,
+        "phase_switches": 4,
+        "mean_green_duration_s": 20.0,
+        "saved_clearance_s": 0.0,
+        "in_junction_collisions": 7,
+        "wall_clock_s": 254.68768429756165
+      },
+      "baseline_max_pressure": {
+        "duration_seconds": 125.0,
+        "spawned_vehicles": 549,
+        "completed_vehicles": 140,
+        "completed_pcu": 118.40000000000005,
+        "unfinished_vehicles": 409,
+        "mean_time_in_system_s": 62.77276867030965,
+        "mean_trip_time_s": 50.84464285714286,
+        "p95_trip_time_s": 109.19999999999993,
+        "mean_stopped_s": 23.480357142857144,
+        "overall_mean_queue": 49.6315,
+        "phase_switches": 5,
+        "mean_green_duration_s": 16.4,
+        "saved_clearance_s": 0.0,
+        "in_junction_collisions": 9,
+        "wall_clock_s": 269.395649433136
+      },
+      "model1_h_qc_mpc": {
+        "duration_seconds": 125.0,
+        "spawned_vehicles": 549,
+        "completed_vehicles": 147,
+        "completed_pcu": 119.40000000000006,
+        "unfinished_vehicles": 402,
+        "mean_time_in_system_s": 62.138888888888886,
+        "mean_trip_time_s": 49.136054421768705,
+        "p95_trip_time_s": 101.69999999999999,
+        "mean_stopped_s": 16.04591836734694,
+        "overall_mean_queue": 48.417,
+        "phase_switches": 5,
+        "mean_green_duration_s": 16.4,
+        "saved_clearance_s": 5.5,
+        "in_junction_collisions": 6,
+        "wall_clock_s": 389.77946162223816
+      },
+      "model2_vehicle_online_learner": {
+        "duration_seconds": 125.0,
+        "spawned_vehicles": 549,
+        "completed_vehicles": 86,
+        "completed_pcu": 58.999999999999936,
+        "unfinished_vehicles": 463,
+        "mean_time_in_system_s": 66.80737704918033,
+        "mean_trip_time_s": 25.6046511627907,
+        "p95_trip_time_s": 55.0,
+        "mean_stopped_s": 6.674418604651163,
+        "overall_mean_queue": 61.3215,
+        "phase_switches": 4,
+        "mean_green_duration_s": 20.0,
+        "saved_clearance_s": 5.5,
+        "in_junction_collisions": 1,
+        "wall_clock_s": 204.46988129615784
+      }
+    },
+    "flight_dji003_21_8": {
+      "real": {
+        "real_spawned_vehicles": 1222,
+        "real_completed_vehicles": 796,
+        "real_completed_pcu": 560.7999999999936,
+        "real_mean_trip_time_s": 101.38630653266331,
+        "real_mean_time_in_system_s": 104.23342880523731
+      },
+      "baseline_fixed_time": {
+        "duration_seconds": 352.0,
+        "spawned_vehicles": 1222,
+        "completed_vehicles": 478,
+        "completed_pcu": 359.7999999999989,
+        "unfinished_vehicles": 744,
+        "mean_time_in_system_s": 139.51022913256955,
+        "mean_trip_time_s": 137.9163179916318,
+        "p95_trip_time_s": 283.36249999999995,
+        "mean_stopped_s": 93.6678870292887,
+        "overall_mean_queue": 103.53568892045455,
+        "phase_switches": 13,
+        "mean_green_duration_s": 20.0,
+        "saved_clearance_s": 0.0,
+        "in_junction_collisions": 3,
+        "wall_clock_s": 3271.3831367492676
+      },
+      "baseline_max_pressure": {
+        "duration_seconds": 352.0,
+        "spawned_vehicles": 1222,
+        "completed_vehicles": 550,
+        "completed_pcu": 404.7999999999982,
+        "unfinished_vehicles": 672,
+        "mean_time_in_system_s": 129.10085924713584,
+        "mean_trip_time_s": 126.06090909090909,
+        "p95_trip_time_s": 260.75,
+        "mean_stopped_s": 78.11818181818182,
+        "overall_mean_queue": 90.82883522727273,
+        "phase_switches": 13,
+        "mean_green_duration_s": 20.0,
+        "saved_clearance_s": 0.0,
+        "in_junction_collisions": 4,
+        "wall_clock_s": 2587.819160223007
+      },
+      "model1_h_qc_mpc": {
+        "duration_seconds": 352.0,
+        "spawned_vehicles": 1222,
+        "completed_vehicles": 515,
+        "completed_pcu": 384.19999999999885,
+        "unfinished_vehicles": 707,
+        "mean_time_in_system_s": 131.55912438625205,
+        "mean_trip_time_s": 128.36650485436894,
+        "p95_trip_time_s": 262.1749999999999,
+        "mean_stopped_s": 81.6121359223301,
+        "overall_mean_queue": 95.30149147727273,
+        "phase_switches": 12,
+        "mean_green_duration_s": 19.53846153846154,
+        "saved_clearance_s": 0.0,
+        "in_junction_collisions": 2,
+        "wall_clock_s": 2596.421176671982
+      },
+      "model2_vehicle_online_learner": {
+        "duration_seconds": 352.0,
+        "spawned_vehicles": 1222,
+        "completed_vehicles": 390,
+        "completed_pcu": 283.8000000000002,
+        "unfinished_vehicles": 832,
+        "mean_time_in_system_s": 154.75122749590835,
+        "mean_trip_time_s": 151.89807692307693,
+        "p95_trip_time_s": 291.3875,
+        "mean_stopped_s": 111.69358974358974,
+        "overall_mean_queue": 120.99200994318181,
+        "phase_switches": 12,
+        "mean_green_duration_s": 20.0,
+        "saved_clearance_s": 1.0,
+        "in_junction_collisions": 0,
+        "wall_clock_s": 3320.756735563278
+      }
+    }
+  },
+  "controller_comparison": {
+    "model1_h_qc_mpc_vs_baseline_fixed_time": {
+      "flights": [
+        "flight_dji0003_13_5",
+        "flight_dji0005_21_8",
+        "flight_dji0007",
+        "flight_dji003_21_8"
+      ],
+      "completed_pcu": {
+        "per_flight": {
+          "flight_dji0003_13_5": {
+            "a": 163.6000000000003,
+            "b": 142.80000000000027
+          },
+          "flight_dji0005_21_8": {
+            "a": 100.20000000000006,
+            "b": 65.39999999999996
+          },
+          "flight_dji0007": {
+            "a": 119.40000000000006,
+            "b": 125.80000000000017
+          },
+          "flight_dji003_21_8": {
+            "a": 384.19999999999885,
+            "b": 359.7999999999989
+          }
+        },
+        "n_flights": 4,
+        "mean_diff": 18.400000000000002,
+        "a_better_in": "3/4",
+        "paired_t_test": {
+          "t": 2.094880431791985,
+          "p": 0.12718385957531764,
+          "df": 3,
+          "note": "few flights: indicative only"
+        }
+      },
+      "completed_vehicles": {
+        "per_flight": {
+          "flight_dji0003_13_5": {
+            "a": 199,
+            "b": 180
+          },
+          "flight_dji0005_21_8": {
+            "a": 117,
+            "b": 81
+          },
+          "flight_dji0007": {
+            "a": 147,
+            "b": 157
+          },
+          "flight_dji003_21_8": {
+            "a": 515,
+            "b": 478
+          }
+        },
+        "n_flights": 4,
+        "mean_diff": 20.5,
+        "a_better_in": "3/4",
+        "paired_t_test": {
+          "t": 1.8681449081706365,
+          "p": 0.15854457368585753,
+          "df": 3,
+          "note": "few flights: indicative only"
+        }
+      },
+      "mean_time_in_system_s": {
+        "per_flight": {
+          "flight_dji0003_13_5": {
+            "a": 74.391077170418,
+            "b": 76.30988745980707
+          },
+          "flight_dji0005_21_8": {
+            "a": 42.27530864197531,
+            "b": 44.708641975308645
+          },
+          "flight_dji0007": {
+            "a": 62.138888888888886,
+            "b": 62.35154826958106
+          },
+          "flight_dji003_21_8": {
+            "a": 131.55912438625205,
+            "b": 139.51022913256955
+          }
+        },
+        "n_flights": 4,
+        "mean_diff": -3.12897693743302,
+        "a_better_in": "4/4",
+        "paired_t_test": {
+          "t": -1.8669718896802197,
+          "p": 0.15872895012238206,
+          "df": 3,
+          "note": "few flights: indicative only"
+        }
+      },
+      "overall_mean_queue": {
+        "per_flight": {
+          "flight_dji0003_13_5": {
+            "a": 62.515517241379314,
+            "b": 68.575
+          },
+          "flight_dji0005_21_8": {
+            "a": 37.415109034267914,
+            "b": 40.65809968847352
+          },
+          "flight_dji0007": {
+            "a": 48.417,
+            "b": 48.879
+          },
+          "flight_dji003_21_8": {
+            "a": 95.30149147727273,
+            "b": 103.53568892045455
+          }
+        },
+        "n_flights": 4,
+        "mean_diff": -4.499667714002026,
+        "a_better_in": "4/4",
+        "paired_t_test": {
+          "t": -2.662970792434774,
+          "p": 0.07614536693571644,
+          "df": 3,
+          "note": "few flights: indicative only"
+        }
+      }
+    },
+    "model1_h_qc_mpc_vs_baseline_max_pressure": {
+      "flights": [
+        "flight_dji0003_13_5",
+        "flight_dji0005_21_8",
+        "flight_dji0007",
+        "flight_dji003_21_8"
+      ],
+      "completed_pcu": {
+        "per_flight": {
+          "flight_dji0003_13_5": {
+            "a": 163.6000000000003,
+            "b": 168.80000000000032
+          },
+          "flight_dji0005_21_8": {
+            "a": 100.20000000000006,
+            "b": 106.80000000000008
+          },
+          "flight_dji0007": {
+            "a": 119.40000000000006,
+            "b": 118.40000000000005
+          },
+          "flight_dji003_21_8": {
+            "a": 384.19999999999885,
+            "b": 404.7999999999982
+          }
+        },
+        "n_flights": 4,
+        "mean_diff": -7.8499999999998415,
+        "a_better_in": "1/4",
+        "paired_t_test": {
+          "t": -1.7216747740903,
+          "p": 0.1836084518662615,
+          "df": 3,
+          "note": "few flights: indicative only"
+        }
+      },
+      "completed_vehicles": {
+        "per_flight": {
+          "flight_dji0003_13_5": {
+            "a": 199,
+            "b": 206
+          },
+          "flight_dji0005_21_8": {
+            "a": 117,
+            "b": 126
+          },
+          "flight_dji0007": {
+            "a": 147,
+            "b": 140
+          },
+          "flight_dji003_21_8": {
+            "a": 515,
+            "b": 550
+          }
+        },
+        "n_flights": 4,
+        "mean_diff": -11.0,
+        "a_better_in": "1/4",
+        "paired_t_test": {
+          "t": -1.2562885295843538,
+          "p": 0.2979376990409274,
+          "df": 3,
+          "note": "few flights: indicative only"
+        }
+      },
+      "mean_time_in_system_s": {
+        "per_flight": {
+          "flight_dji0003_13_5": {
+            "a": 74.391077170418,
+            "b": 73.96181672025723
+          },
+          "flight_dji0005_21_8": {
+            "a": 42.27530864197531,
+            "b": 42.23641975308642
+          },
+          "flight_dji0007": {
+            "a": 62.138888888888886,
+            "b": 62.77276867030965
+          },
+          "flight_dji003_21_8": {
+            "a": 131.55912438625205,
+            "b": 129.10085924713584
+          }
+        },
+        "n_flights": 4,
+        "mean_diff": 0.5731336741862734,
+        "a_better_in": "1/4",
+        "paired_t_test": {
+          "t": 0.8610427026456103,
+          "p": 0.45253445083131183,
+          "df": 3,
+          "note": "few flights: indicative only"
+        }
+      },
+      "overall_mean_queue": {
+        "per_flight": {
+          "flight_dji0003_13_5": {
+            "a": 62.515517241379314,
+            "b": 62.21465517241379
+          },
+          "flight_dji0005_21_8": {
+            "a": 37.415109034267914,
+            "b": 36.04595015576324
+          },
+          "flight_dji0007": {
+            "a": 48.417,
+            "b": 49.6315
+          },
+          "flight_dji003_21_8": {
+            "a": 95.30149147727273,
+            "b": 90.82883522727273
+          }
+        },
+        "n_flights": 4,
+        "mean_diff": 1.2320442993675496,
+        "a_better_in": "1/4",
+        "paired_t_test": {
+          "t": 1.023950511108019,
+          "p": 0.38121687700510204,
+          "df": 3,
+          "note": "few flights: indicative only"
+        }
+      }
+    }
+  },
+  "driver_model_fidelity": {
+    "completed_vehicles": {
+      "model1_h_qc_mpc": {
+        "abs_pct_error_per_flight": {
+          "flight_dji0003_13_5": 26.022304832713754,
+          "flight_dji0005_21_8": 14.5985401459854,
+          "flight_dji0007": 43.02325581395349,
+          "flight_dji003_21_8": 35.301507537688444
+        },
+        "mean_abs_pct_error": 29.736402082585272
+      },
+      "model2_vehicle_online_learner": {
+        "abs_pct_error_per_flight": {
+          "flight_dji0003_13_5": 50.92936802973978,
+          "flight_dji0005_21_8": 24.817518248175183,
+          "flight_dji0007": 66.66666666666666,
+          "flight_dji003_21_8": 51.005025125628144
+        },
+        "mean_abs_pct_error": 48.354644517552444
+      }
+    },
+    "mean_time_in_system_s": {
+      "model1_h_qc_mpc": {
+        "abs_pct_error_per_flight": {
+          "flight_dji0003_13_5": 4.893143138888417,
+          "flight_dji0005_21_8": 1.0252098361139395,
+          "flight_dji0007": 21.05730076915569,
+          "flight_dji003_21_8": 26.21586557617083
+        },
+        "mean_abs_pct_error": 13.29787983008222
+      },
+      "model2_vehicle_online_learner": {
+        "abs_pct_error_per_flight": {
+          "flight_dji0003_13_5": 13.331746490527118,
+          "flight_dji0005_21_8": 5.832632650351823,
+          "flight_dji0007": 30.152322992166503,
+          "flight_dji003_21_8": 48.46602406706276
+        },
+        "mean_abs_pct_error": 24.445681550027054
+      }
+    }
+  },
+  "failures": []
+}
