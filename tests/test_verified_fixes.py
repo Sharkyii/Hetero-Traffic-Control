@@ -74,9 +74,9 @@ def test_bug_4_has_priority_entry_frame_and_latch():
     assert RT_fixed.has_priority(car_early, car_late) is True
     assert RT_fixed.has_priority(car_late, car_early) is False
 
-    # Check latch cache is populated
-    assert id(car_late) in car_early._priority_vs
-    assert car_early._priority_vs[id(car_late)] is True
+    # Check latch cache is populated, keyed by track id (id() can be reused by a new vehicle)
+    assert car_late.track_id in car_early._priority_vs
+    assert car_early._priority_vs[car_late.track_id] is True
 
     # Mutate path progress to simulate late car moving further
     car_late.transit_path_idx = 19

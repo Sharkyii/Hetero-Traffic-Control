@@ -17,7 +17,7 @@ Key Architectural Components:
      Moving Average (EMA, beta=0.10) without requiring static OD matrices.
   3. Upstream Pressure vs Downstream Backpressure (W_l,m):
      Movement pressure penalizes discharge into congested downstream exit arms:
-       W_{l,m}(t) = C_{l,m} * [ x_l^PCU(t) - R_hat_{l,m}(t) * x_m^PCU(t) ]
+       W_l(t) = max(0, x_l^PCU(t) - sum_m R_hat_{l,m}(t) * x_m^PCU(t))
   4. Dynamic Green Duration Scaling:
      Scales phase green between g_min (25.0s = 100f) and g_max (35.0s = 140f) based on
      total heterogeneous movement pressure.
@@ -158,10 +158,13 @@ class HeterogeneousMaxPressureController:
                                    approach_data: Optional[Dict[int, Union[int, Dict[str, int]]]] = None,
                                    exit_data: Optional[Dict[int, Union[int, Dict[str, int]]]] = None) -> dict:
         """
-        Computes Heterogeneous Max-Pressure differentials W_{l,m} and total arm pressure:
+        Computes the heterogeneous max-pressure of each entry arm (Varaiya 2013; Lioris et al. 2016),
+        with arm-level queues and the turning ratios R_hat:
           x_l^PCU(t) = Queue_l^PCU + 0.5 * Approach_l^PCU
           x_m^PCU(t) = ExitQueue_m^PCU
-          W_{l,m}(t) = max(0, x_l^PCU(t) - R_hat_{l,m}(t) * x_m^PCU(t))
+          W_l(t)     = max(0, x_l^PCU(t) - sum_m R_hat_{l,m}(t) * x_m^PCU(t))
+        The upstream queue is counted once. (Earlier code summed max(0, x_l - R_hat_{l,m} x_m)
+        over the four exits, which counted the upstream queue four times.)
         """
         pressures = {}
         for l in self.entry_roads:
@@ -169,13 +172,12 @@ class HeterogeneousMaxPressureController:
             app_pcu = self.compute_pcu(approach_data.get(l, 0)) if approach_data else 0.0
             x_l = q_pcu + 0.5 * app_pcu
 
-            # Calculate movement pressures toward each exit
-            w_total = 0.0
+            # Downstream pressure: exit queues weighted by the turning ratios toward them
+            downstream = 0.0
             for m in self.exit_roads:
                 x_m = self.compute_pcu(exit_data.get(m, 0)) if exit_data else 0.0
-                r_lm = self.R_hat[l].get(m, 0.25)
-                w_lm = max(0.0, x_l - r_lm * x_m)
-                w_total += w_lm
+                downstream += self.R_hat[l].get(m, 0.25) * x_m
+            w_total = max(0.0, x_l - downstream)
 
             pressures[l] = {
                 'x_pcu': x_l,

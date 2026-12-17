@@ -15,6 +15,41 @@ STATIC_MOVEMENT_THRESHOLD = 50.0  # Pixels
 STATIC_SPEED_THRESHOLD = 0.5      # Empirical speed units
 
 
+def estimate_true_size(track: List[dict], lag: int = 4, min_move_px: float = 11.0,
+                       min_cond: float = 0.5, min_samples: int = 3) -> Tuple[float, float]:
+    """
+    True (length, width) in pixels of one tracked vehicle.
+
+    The detector's boxes are axis-aligned. A vehicle of length L and width W heading at
+    angle theta gives a box w = L|cos| + W|sin|, h = L|sin| + W|cos|, so on a diagonal road
+    max(w, h) and min(w, h) overstate both (a 4.2 x 1.8 m car at 45 deg looks 4.2 x 4.2 m).
+    With the heading taken from the vehicle's own motion (displacement over `lag` samples),
+    the two equations are solved for L and W on every sample where they are well
+    conditioned (|cos^2 - sin^2| >= min_cond, i.e. within 30 deg of an image axis), and the
+    median over the track is returned. Tracks with too few such samples (parked or very
+    short tracks) fall back to the median of max(w, h) and min(w, h).
+    """
+    xs = np.array([r["x"] for r in track], dtype=float)
+    ys = np.array([r["y"] for r in track], dtype=float)
+    ws = np.array([r["w"] for r in track], dtype=float)
+    hs = np.array([r["h"] for r in track], dtype=float)
+    if len(track) > lag:
+        dx, dy = xs[lag:] - xs[:-lag], ys[lag:] - ys[:-lag]
+        th = np.arctan2(dy, dx)
+        c, s = np.abs(np.cos(th)), np.abs(np.sin(th))
+        d = c * c - s * s
+        w0, h0 = ws[:-lag], hs[:-lag]
+        ok = (np.hypot(dx, dy) >= min_move_px) & (np.abs(d) >= min_cond)
+        d_safe = np.where(ok, d, 1.0)
+        length = (w0 * c - h0 * s) / d_safe
+        width = (h0 * c - w0 * s) / d_safe
+        ok &= (length > 0) & (width > 0)
+        if int(ok.sum()) >= min_samples:
+            L, W = float(np.median(length[ok])), float(np.median(width[ok]))
+            return (L, W) if L >= W else (W, L)
+    return float(np.median(np.maximum(ws, hs))), float(np.median(np.minimum(ws, hs)))
+
+
 class TrajectoryDataLoader:
     """
     Loads, parses, and indexes drone tracking data from CSV format.
@@ -29,9 +64,15 @@ class TrajectoryDataLoader:
         self.min_y = float("inf")
         self.max_y = float("-inf")
         self.static_ids: Set[int] = set()
+        # track_id -> (length_px, width_px), corrected for axis-aligned boxes (estimate_true_size)
+        self.true_size: Dict[int, Tuple[float, float]] = {}
+        # track_id -> annotated vehicle type (2-Wheeler, 3-Wheeler, 4-Wheeler, Bus, Truck), from
+        # the CSV's vehicle_type column (data/trajectories_v2); empty for CSVs without it.
+        self.vehicle_type: Dict[int, str] = {}
 
         self._load_data()
         self._find_static_cars()
+        self.true_size = {tid: estimate_true_size(tr) for tid, tr in self.cars_by_id.items() if tr}
 
     def _load_data(self):
         if not os.path.exists(self.csv_path):
@@ -60,6 +101,9 @@ class TrajectoryDataLoader:
                         frame_num = 0
 
                     self.max_frame = max(self.max_frame, frame_num)
+
+                    if row.get("vehicle_type"):
+                        self.vehicle_type[track_id] = row["vehicle_type"]
 
                     car_data = {
                         "track_id": track_id,

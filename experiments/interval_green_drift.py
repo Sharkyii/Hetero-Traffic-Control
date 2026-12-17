@@ -482,7 +482,7 @@ def main():
                         help="Green duration caps in seconds (default: 1..10 and 20 baseline)")
     parser.add_argument("--frames", type=int, default=None, help="Frames per flight (default: full recording)")
     parser.add_argument("--workers", type=int, default=min(24, os.cpu_count() or 4))
-    parser.add_argument("--profile", default="results/gcp_run_2026-12-16/calibration/universal_profile.json")
+    parser.add_argument("--profile", default="calibration/profiles/segment_fit_2026-12-16.json")
     parser.add_argument("--out-dir", default="results/interval_green_drift")
     args = parser.parse_args()
 

@@ -31,10 +31,15 @@ def desired_speed_mps(car) -> float:
     return px_per_frame_to_mps(getattr(car, "v_desired", 15.0))
 
 # Physical Vehicle Classification Dimensions and IRC 106-1990 PCU Equivalents
+# Classes are assigned by true vehicle length (simulation.data_loader.estimate_true_size).
+# Measured on the four flights: two-wheelers 1-2 m (width 0.7-0.9 m), auto-rickshaws 2-3 m
+# (width 1.1-1.2 m), cars 3-5.5 m (width 1.2-1.7 m), buses/trucks above 5.5 m. The earlier
+# bounding-box-area thresholds (300 / 600 px^2) put most cars in "large" and most
+# auto-rickshaws in "medium". PCU values are unchanged.
 VEHICLE_CLASSES = {
     "small": {
         "description": "Two-wheelers (motorcycles, scooters, bicycles)",
-        "area_max_px": 300.0,
+        "length_max_m": 2.0,
         "pcu": 0.5,
         "default_width_m": 0.8,
         "default_length_m": 1.8,
@@ -44,9 +49,9 @@ VEHICLE_CLASSES = {
         "standstill_distance": 0.05,# meters
     },
     "medium": {
-        "description": "Passenger cars, auto-rickshaws, small vans",
-        "area_min_px": 300.0,
-        "area_max_px": 600.0,
+        "description": "Auto-rickshaws, passenger cars, small vans",
+        "length_min_m": 2.0,
+        "length_max_m": 5.5,
         "pcu": 1.0,
         "default_width_m": 1.8,
         "default_length_m": 4.2,
@@ -57,7 +62,7 @@ VEHICLE_CLASSES = {
     },
     "large": {
         "description": "Buses, commercial trucks, heavy utility vehicles",
-        "area_min_px": 600.0,
+        "length_min_m": 5.5,
         "pcu": 2.5,
         "default_width_m": 2.5,
         "default_length_m": 8.5,

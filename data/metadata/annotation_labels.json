@@ -1,0 +1,44 @@
+{
+  "description": "label_id -> vehicle type for each flight's original CVAT export (in ../Traffic-Modelling-/downloaded_annotations). The numbering differs between exports. Where the export names its labels the names are used; otherwise each label is identified from its tracks' measured size (true length x width at 11 px/m, median over tracks) and speed (90th-percentile speed, median over tracks). Used by data/rebuild_trajectories.py; Pedestrian tracks are dropped.",
+  "vehicle_types": ["2-Wheeler", "3-Wheeler", "4-Wheeler", "Bus", "Truck", "Pedestrian"],
+  "flights": {
+    "flight_dji0005_21_8": {
+      "export": "dji_0005(21-08).json",
+      "source": "label names in the export",
+      "label_map": {"0": "4-Wheeler", "1": "2-Wheeler", "2": "3-Wheeler", "3": "Pedestrian", "4": "Bus", "5": "Truck"},
+      "export_names": ["4-Wheeler", "2-Wheeler", "3-Wheeler", "Pedestrian", "Buses", "Truck"]
+    },
+    "flight_dji003_21_8": {
+      "export": "dji_003(21-8).json",
+      "source": "label names in the export",
+      "label_map": {"0": "3-Wheeler", "1": "4-Wheeler", "2": "2-Wheeler", "3": "Bus", "4": "Pedestrian", "5": "Truck"},
+      "export_names": ["3 - Wheeler", "4 - Wheeler", "2 - Wheeler", "Buses", "Pedestrians", "Truck"]
+    },
+    "flight_dji0003_13_5": {
+      "export": "dji_0003)13-5)selected_annotations.json",
+      "source": "no label names in the export; identified from measured size and speed (same order as flight_dji003_21_8)",
+      "label_map": {"0": "3-Wheeler", "1": "4-Wheeler", "2": "2-Wheeler", "3": "Bus", "4": "Pedestrian", "5": "Truck"},
+      "evidence": {
+        "0": "185 tracks, 1.98 x 1.09 m, 1.4 m/s (size of the named 3-Wheelers in flight 0005: 1.90 x 1.07 m)",
+        "1": "281 tracks, 2.73 x 1.29 m, 2.1 m/s",
+        "2": "611 tracks, 1.29 x 0.66 m, 3.3 m/s (small and fastest)",
+        "3": "17 tracks, 5.61 x 1.92 m, 3.4 m/s (longest)",
+        "4": "690 tracks, 0.70 x 0.51 m, 0.6 m/s (person-sized, walking speed)",
+        "5": "30 tracks, 2.53 x 1.11 m, 2.0 m/s"
+      }
+    },
+    "flight_dji0007": {
+      "export": "dji0007(10-11)annotations_filtered.json",
+      "source": "no label names in the export; identified from measured size and speed",
+      "label_map": {"0": "4-Wheeler", "1": "3-Wheeler", "2": "2-Wheeler", "3": "Pedestrian", "4": "Bus", "5": "Truck"},
+      "evidence": {
+        "0": "238 tracks, 3.09 x 1.41 m, 2.2 m/s (largest common class)",
+        "1": "147 tracks, 2.45 x 1.29 m, 1.5 m/s",
+        "2": "496 tracks, 1.59 x 0.83 m, 3.5 m/s (small and fastest)",
+        "3": "401 tracks, 1.02 x 0.70 m, 1.1 m/s (person-sized, walking speed)",
+        "4": "14 tracks, 7.59 x 1.83 m, 1.3 m/s (longest)",
+        "5": "47 tracks, 3.28 x 1.53 m, 2.4 m/s"
+      }
+    }
+  }
+}

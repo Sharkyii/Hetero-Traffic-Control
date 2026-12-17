@@ -13,18 +13,47 @@ from collections import defaultdict
 from typing import Dict, Any, Tuple, Optional, Union
 import numpy as np
 from simulation.config import VEHICLE_CLASSES, METERS_PER_PIXEL, FPS, px_per_frame_to_mps
+from simulation.data_loader import estimate_true_size
+
+
+# Annotated vehicle type -> simulation class (the class meanings and PCU values in
+# simulation.config.VEHICLE_CLASSES are unchanged).
+VEHICLE_TYPE_CLASS = {
+    "2-Wheeler": "small",
+    "3-Wheeler": "medium",
+    "4-Wheeler": "medium",
+    "Bus": "large",
+    "Truck": "large",
+}
+
+
+def classify_track(loader, track_id: int, width_px: float = None, height_px: float = None) -> str:
+    """
+    Class of one tracked vehicle: its annotated vehicle type when the data has one
+    (loader.vehicle_type), otherwise by length from its true size (loader.true_size), or from
+    the given dimensions when the loader has neither.
+    """
+    vtype = getattr(loader, "vehicle_type", {}).get(track_id)
+    if vtype in VEHICLE_TYPE_CLASS:
+        return VEHICLE_TYPE_CLASS[vtype]
+    size = getattr(loader, "true_size", {}).get(track_id)
+    if size:
+        return classify_vehicle(*size)
+    return classify_vehicle(width_px if width_px is not None else 20.0,
+                            height_px if height_px is not None else 40.0)
 
 
 def classify_vehicle(width_px: float, height_px: float, return_profile: bool = False) -> Union[str, Tuple[str, Dict[str, Any]]]:
     """
-    Classifies a vehicle by bounding-box area into IRC 106-1990 categories.
+    Classifies a vehicle by its length into IRC 106-1990 categories
+    (VEHICLE_CLASSES length_max_m: small < 2.0 m <= medium < 5.5 m <= large).
 
     Parameters
     ----------
-    width_px : float
-        Detected bounding-box width in pixels.
-    height_px : float
-        Detected bounding-box height in pixels.
+    width_px, height_px : float
+        The vehicle's two dimensions in pixels, in either order; the larger is its length.
+        Pass the true size (TrajectoryDataLoader.true_size), not a raw axis-aligned box:
+        on a diagonal road the raw box overstates the length.
     return_profile : bool
         If True, returns tuple (category, profile_dict). If False, returns category string.
 
@@ -35,11 +64,11 @@ def classify_vehicle(width_px: float, height_px: float, return_profile: bool = F
     """
     w = max(1.0, float(width_px))
     h = max(1.0, float(height_px))
-    area_px = w * h
+    length_m = max(w, h) * METERS_PER_PIXEL
 
-    if area_px < VEHICLE_CLASSES["small"]["area_max_px"]:
+    if length_m < VEHICLE_CLASSES["small"]["length_max_m"]:
         cat = "small"
-    elif area_px < VEHICLE_CLASSES["medium"]["area_max_px"]:
+    elif length_m < VEHICLE_CLASSES["medium"]["length_max_m"]:
         cat = "medium"
     else:
         cat = "large"
@@ -75,6 +104,7 @@ def extract_empirical_traffic_stats(csv_path: str, max_samples: int = 50000) -> 
     }
 
     trajs = defaultdict(list)
+    annotated_class = {}
     frames_data = defaultdict(list)
 
     count = 0
@@ -93,7 +123,10 @@ def extract_empirical_traffic_stats(csv_path: str, max_samples: int = 50000) -> 
                 continue
 
             spd_m_s = px_per_frame_to_mps(raw_spd)  # robust_speed is px/frame
+            if row.get('vehicle_type') in VEHICLE_TYPE_CLASS:
+                annotated_class[t_id] = VEHICLE_TYPE_CLASS[row['vehicle_type']]
             item = {
+                'tid': t_id,
                 'frame': f_num,
                 'x': x,
                 'y': y,
@@ -109,10 +142,14 @@ def extract_empirical_traffic_stats(csv_path: str, max_samples: int = 50000) -> 
                 break
 
     dt = 1.0 / FPS
+    # One class per track, from its true size (raw axis-aligned boxes overstate diagonal vehicles)
+    track_class = {tid: annotated_class.get(tid) or
+                   classify_vehicle(*estimate_true_size(sorted(pts, key=lambda p: p['frame'])))
+                   for tid, pts in trajs.items()}
     for tid, points in trajs.items():
         if len(points) < 3:
             continue
-        v_class = classify_vehicle(points[0]['w'], points[0]['h'])
+        v_class = track_class[tid]
         for i in range(len(points) - 1):
             v1 = points[i]['spd']
             v2 = points[i + 1]['spd']
@@ -136,7 +173,7 @@ def extract_empirical_traffic_stats(csv_path: str, max_samples: int = 50000) -> 
         dists = np.linalg.norm(diff, axis=-1)
 
         for i in range(n_cars):
-            v_class = classify_vehicle(car_list[i]['w'], car_list[i]['h'])
+            v_class = track_class[car_list[i]['tid']]
             dists[i, i] = np.inf
             closest_j = int(np.argmin(dists[i]))
             min_dist = dists[i, closest_j]

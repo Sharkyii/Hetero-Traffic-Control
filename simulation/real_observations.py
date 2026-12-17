@@ -22,6 +22,7 @@ from matplotlib.path import Path
 from simulation.config import (
     ENTRY_ROADS, EXIT_ROADS, FPS, METERS_PER_PIXEL,
 )
+from models.vehicle_classifier import classify_track
 
 LATERAL_THRESHOLD_M = 1.5   # same as models.idm.LATERAL_THRESHOLD
 MAX_FOLLOWING_GAP_M = 40.0  # beyond this the driver is not car-following
@@ -47,6 +48,7 @@ def build_real_observations(loader, roads: dict, cfg: dict,
     -------
     obs : {frame: {track_id: (v_mps, gap_m, dv_mps, accel_mps2)}}
     crossings : {track_id: {"entry_road", "exit_road", "entry_frame", "exit_frame", "w", "h"}}
+        ("w", "h" = true length, width in px when the loader provides true_size)
         One entry per non-static track seen on an entry road; exit_* are None if it never
         reached an exit road during the recording.
         With box_polygon (the junction "middle" polygon, original pixels) each completed
@@ -105,7 +107,16 @@ def build_real_observations(loader, roads: dict, cfg: dict,
 
     # --- car-following observations on entry roads ---
     obs: Dict[int, Dict[int, tuple]] = defaultdict(dict)
-    half_len = np.maximum(w, h) * METERS_PER_PIXEL / 2.0
+    # Vehicle length from the track's true size (loader.true_size) when available: the raw
+    # axis-aligned box overstates the length of vehicles on a diagonal road.
+    true_size = getattr(loader, "true_size", None) or {}
+    if true_size:
+        uniq, inv = np.unique(tid, return_inverse=True)
+        tl = np.array([true_size[int(t)][0] if int(t) in true_size else np.nan for t in uniq])[inv]
+        length_px = np.where(np.isnan(tl), np.maximum(w, h), tl)
+    else:
+        length_px = np.maximum(w, h)
+    half_len = length_px * METERS_PER_PIXEL / 2.0
     pos_m = np.column_stack([x, y]) * METERS_PER_PIXEL
     order = np.lexsort((road, frame))
     frame_s, road_s = frame[order], road[order]
@@ -153,8 +164,25 @@ def build_real_observations(loader, roads: dict, cfg: dict,
             "entry_frame": int(frame[entry_k]),
             "exit_road": int(road[exit_k]) if exit_k is not None else None,
             "exit_frame": int(frame[exit_k]) if exit_k is not None else None,
-            "w": float(w[entry_k]),
-            "h": float(h[entry_k]),        }
+            "vehicle_class": classify_track(loader, t, float(w[entry_k]), float(h[entry_k])),
+            "w": float(true_size[t][0]) if t in true_size else float(w[entry_k]),
+            "h": float(true_size[t][1]) if t in true_size else float(h[entry_k]),
+        }
+        # Stop-line crossing: the first sample after the vehicle's last sample on an entry road
+        # (before it reached an exit road), i.e. when it left its approach for the box or a
+        # slip road. None if the track ends on the approach. "left_into_box": did it then enter
+        # the box (up to its exit road, or within 10 s if it never reached one).
+        end = idxs.index(exit_k) if exit_k is not None else len(idxs) - 1
+        on_entry = [i for i in range(end + 1) if road[idxs[i]] in ENTRY_ROADS]
+        last_on = on_entry[-1]
+        if last_on < len(idxs) - 1:
+            crossings[t]["stopline_frame"] = int(frame[idxs[last_on + 1]])
+            if box_polygon is not None:
+                after = idxs[last_on + 1:(end + 1) if exit_k is not None else min(len(idxs), last_on + 41)]
+                crossings[t]["left_into_box"] = bool(
+                    box_path.contains_points(np.column_stack([x[after], y[after]])).any())
+        else:
+            crossings[t]["stopline_frame"] = None
         if box_polygon is not None and exit_k is not None:
             pos = idxs.index(exit_k)
             last_entry = max(i for i in range(pos) if road[idxs[i]] in ENTRY_ROADS)

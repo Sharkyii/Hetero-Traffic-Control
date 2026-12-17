@@ -25,16 +25,12 @@ Original description:
            - Rapid adaptation to heterogeneous driving styles (aggressive vs cautious)
            - Real-time parameter trajectory logging
 
-Saves detailed logs and metrics into:
-  - logs/model1_h_qc_mpc/metrics.json
-  - logs/model1_h_qc_mpc/simulation_log.json
-  - logs/model2_vehicle_online_learner/metrics.json
-  - logs/model2_vehicle_online_learner/simulation_log.json
-  - logs/model2_vehicle_online_learner/parameter_trajectories.json
-  - logs/comparison_summary.json
+Saves, per model, into results/logs/single_flight/<source>/<model>/ (or --log-dir):
+  - metrics.json, simulation_log.json, parameter_trajectories.json (Model 2 only)
+  and results/logs/single_flight/<source>/comparison_summary.json
 
 Usage:
-  python evaluate_dual_new_models.py --source flight_dji003_21_8 --frames 400
+  python experiments/evaluate_flight.py --source flight_dji003_21_8 --frames 400
 """
 
 import os
@@ -62,7 +58,7 @@ from controllers.baseline_max_pressure import HeterogeneousMaxPressureController
 from simulation.data_loader import DataLoader
 from models.potential_fields import compute_all_forces
 from models.idm import apply_idm
-from models.vehicle_classifier import classify_vehicle
+from models.vehicle_classifier import classify_vehicle, classify_track
 import simulation.road_geometry as RT
 from calibration import param_profile
 
@@ -99,7 +95,15 @@ def which_road(x, y, roads, allowed=None):
 
 
 def resolve_dataset_paths(source_name, root="data/trajectories"):
-    """Finds CSV dataset for the chosen flight or fallback."""
+    """
+    Finds the CSV dataset for the chosen flight. data/trajectories_v2 (rebuilt without
+    pedestrians and with every vehicle, see data/rebuild_trajectories.py) is used when present;
+    set HTC_TRAJECTORIES=v1 to use the original data/trajectories files.
+    """
+    if os.environ.get("HTC_TRAJECTORIES", "v2") != "v1":
+        candidate_v2 = os.path.join(ROOT_DIR, "data", "trajectories_v2", f"{source_name}.csv")
+        if os.path.exists(candidate_v2):
+            return candidate_v2
     candidate_clean = os.path.join(ROOT_DIR, "data", "trajectories", f"{source_name}.csv")
     if os.path.exists(candidate_clean):
         return candidate_clean
@@ -113,16 +117,25 @@ def resolve_dataset_paths(source_name, root="data/trajectories"):
 
 
 
+REAL_EXITS_CACHE_VERSION = 2
+
+
 def compute_real_exits(csv_path, source, turning_movements_path, cfg, offset):
     import csv
     if not os.path.exists(turning_movements_path) or not os.path.exists(csv_path):
         return {}
     cache_path = os.path.join(os.path.dirname(csv_path), f".cache_real_exits_{source}.json")
+    # The cache is valid only for the same inputs and geometry; anything else is recomputed.
+    st_tm, st_csv = os.stat(turning_movements_path), os.stat(csv_path)
+    cache_key = {"version": REAL_EXITS_CACHE_VERSION,
+                 "inputs": [st_tm.st_size, int(st_tm.st_mtime), st_csv.st_size, int(st_csv.st_mtime)],
+                 "offset": [round(float(o), 6) for o in offset]}
     if os.path.exists(cache_path):
         try:
             with open(cache_path, "r") as f:
                 raw = json.load(f)
-                return {int(k): (v[0], v[1]) for k, v in raw.items()}
+            if raw.get("key") == cache_key:
+                return {int(k): (v[0], v[1]) for k, v in raw["exits"].items()}
         except Exception:
             pass
     with open(csv_path, newline="") as f:
@@ -163,7 +176,7 @@ def compute_real_exits(csv_path, source, turning_movements_path, cfg, offset):
 
     try:
         with open(cache_path, "w") as f:
-            json.dump({str(k): list(v) for k, v in real_exits.items()}, f)
+            json.dump({"key": cache_key, "exits": {str(k): list(v) for k, v in real_exits.items()}}, f)
     except Exception:
         pass
     return real_exits
@@ -261,6 +274,61 @@ def choose_destination(traj_exit, tm_entry, straight_exit):
     return straight_exit, 0.5
 
 
+def _real_heading(loader, tid: int, frame: int, min_move_m: float = 0.3):
+    """Unit direction of the real vehicle's motion just before `frame` (up to 2 s back), or None."""
+    recs = loader.cars_by_id.get(tid, [])
+    now = next((r for r in recs if r["frame_num"] == frame), None)
+    if now is None:
+        return None
+    for r in reversed(recs):
+        if r["frame_num"] >= frame or r["frame_num"] < frame - 8:
+            continue
+        d = np.array([now["x"] - r["x"], now["y"] - r["y"]]) * METERS_PER_PIXEL
+        n = float(np.linalg.norm(d))
+        if n >= min_move_m:
+            return d / n
+    return None
+
+
+_FLIGHT_CACHE = {}
+
+
+def load_flight(source: str, cache: bool = False) -> SimpleNamespace:
+    """
+    Everything a simulation of one flight reads from disk: road geometry (roads, middle, offset,
+    cfg), the trajectories (loader, csv_path), and the real ground truth (real_obs,
+    real_crossings, real_exits). With cache=True the result is kept for later calls in this
+    process (keyed by the CSV actually used).
+    """
+    csv_path = resolve_dataset_paths(source)
+    key = (source, csv_path)
+    if cache and key in _FLIGHT_CACHE:
+        return _FLIGHT_CACHE[key]
+    roads, middle = load_roads()
+    loader = DataLoader(csv_path)
+
+    all_pts = [p for r in roads.values() for p in r["polygon"]]
+    if middle:
+        all_pts += middle["polygon"]
+    xs = [p[0] for p in all_pts]
+    ys = [p[1] for p in all_pts]
+    offset = (-min(xs) + 40, -min(ys) + 40)
+
+    cfg = build_road_config(roads, offset)
+    tm_path = os.path.join(ROOT_DIR, "data", "metadata", "turning_movements.json")
+    if not os.path.exists(tm_path):
+        tm_path = os.path.join(ROOT_DIR, "turning_movements.json")
+    real_exits = compute_real_exits(csv_path, source, tm_path, cfg, offset)
+    real_obs, real_crossings = build_real_observations(loader, roads, cfg,
+                                                        middle["polygon"] if middle else None)
+    fd = SimpleNamespace(source=source, csv_path=csv_path, roads=roads, middle=middle, loader=loader,
+                         offset=offset, cfg=cfg, real_exits=real_exits, real_obs=real_obs,
+                         real_crossings=real_crossings)
+    if cache:
+        _FLIGHT_CACHE[key] = fd
+    return fd
+
+
 class FrameView(SimpleNamespace):
     """Live simulation state after one frame (see iter_flight). Positions: car.pos in metres
     in the shifted frame; original drone pixels = car.pos * PIXELS_PER_METER - offset."""
@@ -304,15 +372,30 @@ def simulate_model(model_name: str, source: str = "flight_dji003_21_8",
 
 def iter_flight(model_name: str, source: str = "flight_dji003_21_8",
                 max_frames: int = None, profile_path: str = None, progress: bool = True,
-                max_green_frames: int = None):
+                max_green_frames: int = None, start_frame: int = 0, controller=None,
+                apply_profile: bool = True, cache_data: bool = False):
     """
+    apply_profile=False keeps the parameter values already live on the modules instead of
+    loading a profile file. cache_data=True reuses the flight's loaded data (load_flight) across
+    calls in this process, for many short runs on the same flight; the data is only read.
+
+    start_frame > 0 starts the simulation from the real state at that frame of the video:
+    every vehicle then on an entry road is placed at its real position and speed, and every
+    vehicle then inside the junction box continues across it to its real exit. With the
+    online learner, each seeded driver is first updated on its real observations before
+    start_frame. `controller` replaces the model's own signal controller (e.g. a replay of
+    the real signal); it needs active_arm, phase_state and step(**kwargs).
+
     Generator form of simulate_model, the single simulation loop shared by the benchmark,
     the comparison-video renderer and the interactive visualizer. Yields a FrameView after
     every simulated frame; its return value (StopIteration.value) is
     (metrics, sim_log, param_trajectories).
     """
-    # 1. Apply calibrated parameter profile
-    if profile_path and os.path.exists(profile_path):
+    # 1. Apply calibrated parameter profile (apply_profile=False: keep the values already live
+    #    on the modules, e.g. a calibration candidate set with calibration.param_space.apply)
+    if not apply_profile:
+        pass
+    elif profile_path and os.path.exists(profile_path):
         param_profile.apply_from_file(profile_path)
     elif os.path.exists(os.path.join(ROOT_DIR, "calibration", "profiles", "universal_profile.json")):
         param_profile.apply_from_file(os.path.join(ROOT_DIR, "calibration", "profiles", "universal_profile.json"))
@@ -321,33 +404,20 @@ def iter_flight(model_name: str, source: str = "flight_dji003_21_8",
     elif os.path.exists(os.path.join(ROOT_DIR, "params_profiles", "calibrated_new_versions.json")):
         param_profile.apply_from_file(os.path.join(ROOT_DIR, "params_profiles", "calibrated_new_versions.json"))
 
-    roads, middle = load_roads()
-    csv_path = resolve_dataset_paths(source)
-    loader = DataLoader(csv_path)
+    fd = load_flight(source, cache=cache_data)
+    roads, middle, loader, offset, cfg = fd.roads, fd.middle, fd.loader, fd.offset, fd.cfg
+    real_exits, real_obs, real_crossings = fd.real_exits, fd.real_obs, fd.real_crossings
 
-    all_pts = [p for r in roads.values() for p in r["polygon"]]
-    if middle:
-        all_pts += middle["polygon"]
-    xs = [p[0] for p in all_pts]
-    ys = [p[1] for p in all_pts]
-    offset = (-min(xs) + 40, -min(ys) + 40)
-
-    cfg = build_road_config(roads, offset)
-    tm_path = os.path.join(ROOT_DIR, "data", "metadata", "turning_movements.json")
-    if not os.path.exists(tm_path):
-        tm_path = os.path.join(ROOT_DIR, "turning_movements.json")
-    real_exits = compute_real_exits(csv_path, source, tm_path, cfg, offset)
-    real_obs, real_crossings = build_real_observations(loader, roads, cfg,
-                                                        middle["polygon"] if middle else None)
-
-    controller = make_controller(model_name, max_green_frames=max_green_frames)
+    if controller is None:
+        controller = make_controller(model_name, max_green_frames=max_green_frames)
+    start_frame = int(start_frame or 0)
 
     learner = None
     if model_name == "model2_vehicle_online_learner":
         learner = VehicleOnlineLearner(learning_rate=1.0)
 
     cars = []
-    sim_frame = 0
+    sim_frame = start_frame
     dt_sim = 1.0 / 4.0
 
     # Metrics Telemetry
@@ -364,8 +434,15 @@ def iter_flight(model_name: str, source: str = "flight_dji003_21_8",
     sim_log = []
     param_trajectories = defaultdict(list)
 
-    total_frames = loader.max_frame + 1 if max_frames is None else min(max_frames, loader.max_frame + 1)
+    frames_left = max(0, loader.max_frame + 1 - start_frame)
+    total_frames = frames_left if max_frames is None else min(max_frames, frames_left)
     spawned_ids = set()
+    # Real observations before start_frame, per driver, to warm-start the online learner.
+    warm_obs = defaultdict(list)
+    if start_frame > 0 and model_name == "model2_vehicle_online_learner":
+        for f in sorted(k for k in real_obs if k < start_frame):
+            for t_id, o in real_obs[f].items():
+                warm_obs[t_id].append(o)
     ekf_updates = 0
 
     for step_idx in range(total_frames):
@@ -380,12 +457,29 @@ def iter_flight(model_name: str, source: str = "flight_dji003_21_8",
                 continue
             orig_x, orig_y = float(r["x"]), float(r["y"])
             road_num = which_road(orig_x, orig_y, roads, allowed=ENTRY_ROADS)
+            seed_mode = None  # 'box' / 'slip': placed mid-crossing at a mid-video start
             if road_num is None:
-                continue
+                # Starting mid-video: a vehicle already crossing (inside the box, or on a
+                # slip road) keeps crossing to its real exit road.
+                rc_mid = real_crossings.get(tid) if (step_idx == 0 and start_frame > 0) else None
+                if not (rc_mid and rc_mid.get("exit_road") in cfg and rc_mid.get("exit_frame") is not None
+                        and rc_mid["entry_frame"] < sim_frame <= rc_mid["exit_frame"]):
+                    continue
+                if rc_mid.get("used_box", True):
+                    if not (middle and is_point_in_polygon((orig_x, orig_y), middle["polygon"])):
+                        continue
+                    seed_mode = "box"
+                else:
+                    if which_road(orig_x, orig_y, roads) is not None:  # already on its exit road
+                        continue
+                    seed_mode = "slip"
+                road_num = rc_mid["entry_road"]
 
-            raw_w = float(r.get("w", r.get("width", 20)))
-            raw_h = float(r.get("h", r.get("height", 40)))
-            v_class = classify_vehicle(raw_w, raw_h)
+            # True size of the vehicle (length, width in px), corrected for the detector's
+            # axis-aligned boxes; the raw box of the spawn frame is only a fallback.
+            raw_w, raw_h = loader.true_size.get(tid) or (float(r.get("w", r.get("width", 20))),
+                                                         float(r.get("h", r.get("height", 40))))
+            v_class = classify_track(loader, tid, raw_w, raw_h)  # annotated type, else by length
             vp = VEHICLE_PARAMS[v_class]
             rc = cfg[road_num]
 
@@ -434,6 +528,28 @@ def iter_flight(model_name: str, source: str = "flight_dji003_21_8",
                     "a_max": float(car.custom_params.get("IDM_A", car.custom_params.get("idm_a", 0.7))),
                     "s0": float(car.custom_params.get("IDM_S0", car.custom_params.get("idm_s0", 0.3))),
                 })
+                # Starting mid-video: let the learner first see this driver's real history.
+                for v_obs, g_obs, dv_obs, a_obs in warm_obs.get(tid, ()):
+                    car.custom_params = learner.update_vehicle(
+                        veh_id=tid, v=v_obs, v0=desired_speed_mps(car), g=g_obs,
+                        dv=dv_obs, observed_accel=a_obs)
+
+            if seed_mode is not None:
+                # Mid-crossing: start with the real heading, not the entry road's direction.
+                hd = _real_heading(loader, tid, sim_frame)
+                if hd is not None:
+                    car.theta = math.atan2(hd[1], hd[0])
+                    car.vel = hd * init_spd
+                    car.target_dir = hd.copy()
+                if seed_mode == "box":
+                    dest, s_exit = choose_destination(rc_real.get("exit_road"), real_exits.get(tid),
+                                                      rc_real.get("exit_road"))
+                    entrance_point_m = (cfg[dest]["stop_p1"] + cfg[dest]["stop_p2"]) / 2.0
+                    RT.start_transit(car, dest, entrance_point_m, cfg, s_override=s_exit,
+                                     sim_frame=sim_frame, start_dir=hd)
+                else:
+                    RT.start_slip_transit(car, car.slip_dest, car.slip_path_m, cfg,
+                                          sim_frame=sim_frame, start_dir=hd)
 
             cars.append(car)
             spawned_ids.add(tid)
@@ -758,13 +874,18 @@ def iter_flight(model_name: str, source: str = "flight_dji003_21_8",
 
     # 6. Ground truth from the drone recording over the same frames and the same vehicles
     #    (non-static, first seen on an entry road).
-    real_in_window = {t: c for t, c in real_crossings.items() if c["entry_frame"] < end_frame}
+    #    With start_frame > 0 only vehicles that enter after the start, or that were seeded
+    #    into the simulation at the start, are compared; time is counted from the start.
+    real_in_window = {t: c for t, c in real_crossings.items()
+                      if c["entry_frame"] < end_frame
+                      and (c["entry_frame"] >= start_frame or t in spawn_frames)}
     real_done = {t: c for t, c in real_in_window.items()
                  if c["exit_frame"] is not None and c["exit_frame"] < end_frame}
-    real_trip = [(c["exit_frame"] - c["entry_frame"]) * dt_sim for c in real_done.values()]
-    real_tis = [((c["exit_frame"] if t in real_done else end_frame) - c["entry_frame"]) * dt_sim
+    real_trip = [(c["exit_frame"] - max(c["entry_frame"], start_frame)) * dt_sim for c in real_done.values()]
+    real_tis = [((c["exit_frame"] if t in real_done else end_frame) - max(c["entry_frame"], start_frame)) * dt_sim
                 for t, c in real_in_window.items()]
-    real_pcu = sum(DEFAULT_PCU_WEIGHTS.get(classify_vehicle(c["w"], c["h"]), 1.0) for c in real_done.values())
+    real_pcu = sum(DEFAULT_PCU_WEIGHTS.get(c.get("vehicle_class") or classify_vehicle(c["w"], c["h"]), 1.0)
+                   for c in real_done.values())
 
     def _pct_err(sim_v, real_v):
         return float((sim_v - real_v) / real_v * 100.0) if real_v else None

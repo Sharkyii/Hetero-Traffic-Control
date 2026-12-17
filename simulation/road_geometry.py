@@ -311,13 +311,16 @@ def _get_ordered_stopline(rc: dict) -> Tuple[np.ndarray, np.ndarray]:
 
 
 def start_transit(car, destination_road: int, entrance_point_m: np.ndarray,
-                  cfg: dict, s_override: Optional[float] = None, sim_frame: int = 0):
+                  cfg: dict, s_override: Optional[float] = None, sim_frame: int = 0,
+                  start_dir: Optional[np.ndarray] = None):
     """
     Called once when a car clears its origin stop line on green.
     Constructs a smooth 40-point cubic Bezier attractor curve across the junction.
+    start_dir: initial tangent of the curve (default: the entry road's direction); used for
+    a vehicle placed mid-turn when a simulation starts part-way through a recording.
     """
     p0 = car.pos.copy()
-    entry_dir = cfg[car.current_road]["direction"]
+    entry_dir = cfg[car.current_road]["direction"] if start_dir is None else np.asarray(start_dir, dtype=float)
     exit_dir = cfg[destination_road]["direction"]
 
     if s_override is not None:
@@ -364,7 +367,8 @@ def start_transit(car, destination_road: int, entrance_point_m: np.ndarray,
     car.current_road = None
 
 
-def start_slip_transit(car, destination_road: int, slip_path_m: list, cfg: dict, sim_frame: int = 0):
+def start_slip_transit(car, destination_road: int, slip_path_m: list, cfg: dict, sim_frame: int = 0,
+                       start_dir: Optional[np.ndarray] = None):
     """
     Starts a slip-road movement (free left turn / same-arm turn) that never enters the
     junction box. Like a box crossing, the vehicle only knows its exit lane: the path is a
@@ -374,7 +378,7 @@ def start_slip_transit(car, destination_road: int, slip_path_m: list, cfg: dict,
     with box traffic (separate carriageway); see _same_space().
     """
     p0 = car.pos.copy()
-    entry_dir = cfg[car.current_road]["direction"]
+    entry_dir = cfg[car.current_road]["direction"] if start_dir is None else np.asarray(start_dir, dtype=float)
     exit_dir = cfg[destination_road]["direction"]
     exit_poly = cfg[destination_road]["polygon_m"]
     pts = [np.asarray(p, dtype=float) for p in slip_path_m] or [p0 + entry_dir * 5.0]
@@ -429,8 +433,11 @@ def has_priority(car, other) -> bool:
     """
     if not hasattr(car, "_priority_vs") or car._priority_vs is None:
         car._priority_vs = {}
-    if id(other) in car._priority_vs:
-        return car._priority_vs[id(other)]
+    # Keyed by track id: id() of a finished vehicle can be reused by a new one, which then
+    # inherited a stale right-of-way decision.
+    key = getattr(other, "track_id", id(other))
+    if key in car._priority_vs:
+        return car._priority_vs[key]
 
     frame_car = getattr(car, "transit_entry_frame", 0)
     frame_other = getattr(other, "transit_entry_frame", 0)
@@ -452,7 +459,7 @@ def has_priority(car, other) -> bool:
         else:
             result = getattr(car, "track_id", id(car)) < getattr(other, "track_id", id(other))
 
-    car._priority_vs[id(other)] = result
+    car._priority_vs[key] = result
     return result
 
 
